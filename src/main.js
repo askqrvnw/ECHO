@@ -1323,7 +1323,71 @@ document.querySelector('#profilePhotoInput')?.addEventListener('change', event =
 })
 }
 
-render()
+// Telegram авторизациясы
+async function initializeApp() {
+  const tg = window.Telegram?.WebApp
+
+  tg?.ready()
+
+  const initData = tg?.initData
+
+  if (!initData) {
+    console.log('Telegram initData отсутствует')
+    render()
+    return
+  }
+
+  try {
+    console.log('Авторизация ECHO...')
+
+    const { data, error } = await supabase.functions.invoke(
+      'telegram_auth',
+      {
+        body: { initData }
+      }
+    )
+
+    if (error) throw error
+
+    if (!data?.success || !data?.session) {
+      throw new Error(data?.error || 'Ошибка авторизации')
+    }
+
+    const { error: sessionError } = await supabase.auth.setSession({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token
+    })
+
+    if (sessionError) throw sessionError
+
+    console.log('ECHO: авторизация успешна')
+
+    if (data.profile) {
+      const dbProfile = data.profile
+
+      profile = {
+        ...profile,
+        armyId: dbProfile.army_id || profile.armyId,
+        nickname: dbProfile.nickname ?? profile.nickname,
+        photo: dbProfile.photo_url ?? profile.photo,
+        bias: dbProfile.bias ?? profile.bias,
+        biasWrecker: dbProfile.bias_wrecker ?? profile.biasWrecker,
+        armySince: dbProfile.army_since ?? profile.armySince
+      }
+
+      saveProfile()
+    }
+
+    console.log('ECHO: профиль загружен')
+
+  } catch (error) {
+    console.error('ECHO авторизация:', error)
+  }
+
+  render()
+}
+
+initializeApp()
 
 setInterval(() => {
   if (activePage === 'home' && !drawerOpen) {
