@@ -1276,12 +1276,39 @@ document.querySelectorAll('[data-profile-input]').forEach(input => {
   })
 })
 
-document.querySelector('[data-save-profile]')?.addEventListener('click', () => {
+document.querySelector('[data-save-profile]')?.addEventListener('click', async () => {
   profile = { ...draftProfile }
   saveProfile()
+
   profileEditorOpen = false
   draftProfile = null
   render()
+
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+
+    if (userError) throw userError
+    if (!user) throw new Error('Пользователь не авторизован')
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        army_id: profile.armyId,
+        nickname: profile.nickname,
+        photo_url: profile.photo,
+        bias: profile.bias,
+        bias_wrecker: profile.biasWrecker,
+        army_since: profile.armySince
+      })
+      .eq('id', user.id)
+
+    if (error) throw error
+
+    console.log('ECHO: профиль сохранён в Supabase')
+  } catch (error) {
+    console.error('ECHO: ошибка синхронизации профиля:', error)
+    alert('Не удалось синхронизировать профиль с сервером. Данные сохранены на этом устройстве.')
+  }
 })
 
 // Загрузка фотографии
@@ -1366,8 +1393,7 @@ async function initializeApp() {
       const dbProfile = data.profile
 
       profile = {
-        ...profile,
-        armyId: dbProfile.army_id || profile.armyId,
+        armyId: dbProfile.army_id ?? profile.armyId,
         nickname: dbProfile.nickname ?? profile.nickname,
         photo: dbProfile.photo_url ?? profile.photo,
         bias: dbProfile.bias ?? profile.bias,
@@ -1376,6 +1402,8 @@ async function initializeApp() {
       }
 
       saveProfile()
+
+      console.log('ECHO: профиль синхронизирован с Supabase')
     }
 
     console.log('ECHO: профиль загружен')
