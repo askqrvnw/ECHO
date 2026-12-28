@@ -1379,7 +1379,7 @@ async function initializeApp() {
       throw new Error(data?.error || 'Ошибка авторизации')
     }
 
-    const { error: sessionError } = await supabase.auth.setSession({
+    const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
       access_token: data.session.access_token,
       refresh_token: data.session.refresh_token
     })
@@ -1387,11 +1387,28 @@ async function initializeApp() {
     if (sessionError) throw sessionError
 
     console.log('ECHO: авторизация успешна')
-    console.log('ECHO data.profile:', data.profile)
 
-    if (data.profile) {
-      const dbProfile = data.profile
+    let dbProfile = data.profile
 
+    if (!dbProfile) {
+      const userId = sessionData?.user?.id || data.session.user?.id
+
+      if (userId) {
+        const { data: fetchedProfile, error: profileError } = await supabase
+          .from('profiles')
+          .select('army_id, nickname, photo_url, bias, bias_wrecker, army_since')
+          .eq('id', userId)
+          .maybeSingle()
+
+        if (profileError) {
+          console.error('ECHO: ошибка загрузки профиля из Supabase:', profileError)
+        } else {
+          dbProfile = fetchedProfile
+        }
+      }
+    }
+
+    if (dbProfile) {
       profile = {
         armyId: dbProfile.army_id ?? profile.armyId,
         nickname: dbProfile.nickname ?? profile.nickname,
