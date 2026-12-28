@@ -1293,7 +1293,6 @@ document.querySelector('[data-save-profile]')?.addEventListener('click', async (
     const { error } = await supabase
       .from('profiles')
       .update({
-        army_id: profile.armyId,
         nickname: profile.nickname,
         photo_url: profile.photo,
         bias: profile.bias,

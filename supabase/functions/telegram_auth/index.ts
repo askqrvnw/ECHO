@@ -4,7 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -24,21 +24,13 @@ async function verifyTelegram(initData: string, botToken: string) {
   params.delete("hash");
 
   const dataCheckString = [...params.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([key, value]) => `${key}=${value}`)
     .join("\n");
 
   const encoder = new TextEncoder();
 
-  const secretKey = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(botToken),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-
-  const secret = await crypto.subtle.sign(
+  const secretKeyBuffer = await crypto.subtle.sign(
     "HMAC",
     await crypto.subtle.importKey(
       "raw",
@@ -52,7 +44,7 @@ async function verifyTelegram(initData: string, botToken: string) {
 
   const derivedKey = await crypto.subtle.importKey(
     "raw",
-    secret,
+    secretKeyBuffer,
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
@@ -136,8 +128,9 @@ Deno.serve(async (req) => {
     let userId = mapping?.user_id;
 
     if (!userId) {
-      const temporaryPassword = crypto.randomUUID() +
-        crypto.randomUUID() + "Aa1!";
+      const temporaryPassword =
+        (crypto.randomUUID().replaceAll("-", "") +
+          crypto.randomUUID().replaceAll("-", "")).slice(0, 60) + "Aa1!";
 
       const { data: created, error: createError } =
         await admin.auth.admin.createUser({
@@ -177,8 +170,7 @@ Deno.serve(async (req) => {
 
     const { data: sessionData, error: sessionError } =
       await authClient.auth.verifyOtp({
-        email,
-        token: hashedToken,
+        token_hash: hashedToken,
         type: "magiclink",
       });
 
