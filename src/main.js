@@ -706,20 +706,6 @@ function homePage() {
         `).join('')}
       </div>
     </section>
-
-    <section class="recent-section">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">${t().recently}</p>
-          <h2>${t().allContent}</h2>
-        </div>
-      </div>
-      <div class="recent-card">
-        <span class="eyebrow">ECHO</span>
-        <h3>${t().recentTitle}</h3>
-        <p>${t().recentText}</p>
-      </div>
-    </section>
   `
 }
 
