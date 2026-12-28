@@ -1367,25 +1367,25 @@ function friendsPage() {
   })()
 
   const listHtml = friendsState.loading
-    ? `<div class="echo-friend-card"><p class="echo-friend-sub">Загрузка...</p></div>`
+    ? `<div class="echo-friend-card"><p class="echo-friend-sub">${tr.loading}</p></div>`
     : activeList.length === 0
-      ? `<div class="echo-friend-card"><p class="echo-friend-sub">Здесь пока пусто.</p></div>`
+      ? `<div class="echo-friend-card"><p class="echo-friend-sub">${tr.empty}</p></div>`
       : activeList.map(item => {
           const u = item.profile
           const avatar = u.photo_url
             ? `<img src="${u.photo_url}" alt="" class="echo-friend-avatar">`
             : `<div class="echo-friend-avatar-fallback">${(u.nickname || 'A')[0].toUpperCase()}</div>`
 
-          let rightHtml = `<span class="echo-badge echo-badge-ok">Друг</span>`
+          let rightHtml = `<span class="echo-badge echo-badge-ok">${tr.friend}</span>`
           if (friendsState.tab === 'incoming') {
             rightHtml = `
               <div class="echo-friend-actions">
-                <button type="button" class="echo-btn-primary" data-friend-accept="${item.requestId}">Принять</button>
-                <button type="button" class="echo-btn-ghost" data-friend-decline="${item.requestId}">Отклонить</button>
+                <button type="button" class="echo-btn-primary" data-friend-accept="${item.requestId}">${tr.accept}</button>
+                <button type="button" class="echo-btn-ghost" data-friend-decline="${item.requestId}">${tr.decline}</button>
               </div>
             `
           } else if (friendsState.tab === 'outgoing') {
-            rightHtml = `<span class="echo-badge">Отправлено</span>`
+            rightHtml = `<span class="echo-badge">${tr.sentBadge}</span>`
           }
 
           return `
@@ -1445,7 +1445,7 @@ function friendsPage() {
             placeholder="${tr.searchPlaceholder}"
             value="${friendsState.searchQuery.replace(/"/g, '&quot;')}"
           />
-          <button type="button" class="echo-btn-primary" id="echo-friend-search-btn">${tr.searchButton}</button>
+          <button type="button" class="echo-btn-primary" id="echo-friend-search-btn">${tr.searchBtn}</button>
         </div>
 
         ${friendsState.notice ? `<p class="echo-friend-sub" style="margin-bottom:10px;">${friendsState.notice}</p>` : ''}
