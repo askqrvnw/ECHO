@@ -221,6 +221,9 @@ const translations = {
       eyebrow: 'ECHO COMMUNITY',
       title: 'FRIENDS',
       searchPlaceholder: 'Search by ARMY ID (e.g. ARMY-123456)',
+      myId: 'My ID',
+      copy: 'Copy',
+      copied: 'Copied',
       searchBtn: 'Search',
       searching: 'Searching...',
       searchEmpty: 'Enter an ARMY ID.',
@@ -1202,6 +1205,33 @@ async function getCurrentProfileId() {
   return data?.user?.id || null
 }
 
+async function attachLiveProfiles(client, items, getOtherId) {
+  const ids = [...new Set((items || []).map(getOtherId).filter(Boolean))]
+  if (!ids.length) return items || []
+
+  const { data, error } = await client
+    .from('profiles')
+    .select('id, nickname, army_id, photo_url')
+    .in('id', ids)
+
+  if (error || !Array.isArray(data)) return items || []
+  const map = new Map(data.map((p) => [p.id, p]))
+
+  return (items || []).map((item) => {
+    const otherId = getOtherId(item)
+    const p = map.get(otherId) || {}
+    return {
+      ...item,
+      profile: {
+        id: otherId,
+        nickname: p.nickname || item.profile?.nickname || 'ARMY',
+        army_id: p.army_id || item.profile?.army_id || '',
+        photo_url: p.photo_url || item.profile?.photo_url || ''
+      }
+    }
+  })
+}
+
 async function loadFriendsData(force = false) {
   const client = getFriendsClient()
   if (!client) {
@@ -1260,6 +1290,9 @@ async function loadFriendsData(force = false) {
         friendsState.outgoing.push({ requestId: r.id, profile: other })
       }
     }
+    friendsState.friends = await attachLiveProfiles(client, friendsState.friends, (x) => x.profile?.id)
+    friendsState.incoming = await attachLiveProfiles(client, friendsState.incoming, (x) => x.profile?.id)
+    friendsState.outgoing = await attachLiveProfiles(client, friendsState.outgoing, (x) => x.profile?.id)
 
     friendsState.loadedForUser = myId
   } catch (err) {
@@ -1450,8 +1483,8 @@ function friendsPage() {
       <h1 class="echo-friends-title">${tr.title}</h1>
 
       <div class="echo-friend-sub" style="display:flex;align-items:center;gap:8px;margin-top:8px;margin-bottom:6px;flex-wrap:wrap;">
-        <span>${tr.myId || 'Мой ID'}: <strong style="color:var(--text,#141417);">${currentArmyId}</strong></span>
-        <button type="button" class="echo-btn-ghost" data-copy-army-id="${String(currentArmyId).replace(/"/g, '&quot;')}" style="padding:5px 10px;font-size:12px;">${tr.copy || 'Копировать'}</button>
+        <span>${tr.myId || (document.documentElement.lang === 'en' ? 'My ID' : 'Мой ID')}: <strong style="color:var(--text,#141417);">${currentArmyId}</strong></span>
+        <button type="button" class="echo-btn-ghost" data-copy-army-id="${String(currentArmyId).replace(/"/g, '&quot;')}" style="padding:5px 10px;font-size:12px;">${tr.copy || (document.documentElement.lang === 'en' ? 'Copy' : 'Копировать')}</button>
       </div>
 
       <div class="echo-friends-panel">
@@ -1575,6 +1608,43 @@ if (!window.__echoFriendsBound) {
       await loadFriendsData(true)
       if (typeof render === 'function') render()
     }
+  const copyBtn = e.target.closest('[data-copy-army-id]')
+  if (copyBtn) {
+    const value = (copyBtn.getAttribute('data-copy-army-id') || '').trim()
+    if (value) {
+      let copiedOk = false
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(value)
+          copiedOk = true
+        }
+      } catch (_) {}
+
+      if (!copiedOk) {
+        try {
+          const ta = document.createElement('textarea')
+          ta.value = value
+          ta.setAttribute('readonly', '')
+          ta.style.position = 'fixed'
+          ta.style.opacity = '0'
+          document.body.appendChild(ta)
+          ta.select()
+          copiedOk = document.execCommand('copy')
+          ta.remove()
+        } catch (_) {}
+      }
+
+      if (copiedOk) {
+        const tr = typeof getFriendsUi === 'function' ? getFriendsUi() : {}
+        const oldText = copyBtn.textContent
+        copyBtn.textContent = tr.copied || 'Copied'
+        setTimeout(() => {
+          copyBtn.textContent = oldText
+        }, 1500)
+      }
+    }
+    return
+  }
   })
 }
 
