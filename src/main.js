@@ -157,7 +157,10 @@ const translations = {
       addError: 'Не удалось отправить заявку (возможно, она уже отправлена).',
       sentNotice: 'Заявка в друзья отправлена.',
       acceptedNotice: 'Заявка принята.',
-      declinedNotice: 'Заявка отклонена.'
+      declinedNotice: 'Заявка отклонена.',
+      myId: 'Мой ID',
+      copy: 'Копировать',
+      copied: 'Скопировано',
     },
     achievements: 'Достижения',
     reviews: 'Отзывы',
@@ -242,7 +245,10 @@ const translations = {
       addError: 'Could not send request (maybe it was already sent).',
       sentNotice: 'Friend request sent.',
       acceptedNotice: 'Request accepted.',
-      declinedNotice: 'Request declined.'
+      declinedNotice: 'Request declined.',
+      myId: 'My ID',
+      copy: 'Copy',
+      copied: 'Copied',
     },
     achievements: 'Achievements',
     reviews: 'Reviews',
@@ -1304,7 +1310,10 @@ function getFriendsUi() {
     addError: 'Не удалось отправить заявку (возможно, она уже отправлена).',
     sentNotice: 'Заявка в друзья отправлена.',
     acceptedNotice: 'Заявка принята.',
-    declinedNotice: 'Заявка отклонена.'
+    declinedNotice: 'Заявка отклонена.',
+    myId: 'Мой ID',
+    copy: 'Копировать',
+    copied: 'Скопировано',
   }
 }
 
