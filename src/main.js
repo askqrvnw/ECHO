@@ -1828,14 +1828,27 @@ function drawer() {
   return `
     <div class="drawer-overlay" id="drawerOverlay">
       <aside class="drawer">
-        <div class="drawer-header">
-          <span class="wordmark">ECHO</span>
-          <button class="icon-btn" id="closeDrawer">×</button>
-        <div class="drawer-promo-box">
-          <div class="drawer-promo-head">
-            <span class="eyebrow">${lang === 'ru' ? 'ПРОМОКОД' : 'PROMO CODE'}</span>
-            ${promoStatus ? `<span class="drawer-promo-status">${promoStatus}</span>` : ''}
+        <div class="drawer-header drawer-header-stack">
+          <div class="drawer-top-row">
+            <span class="wordmark">ECHO</span>
+            <button class="icon-btn" id="closeDrawer">×</button>
           </div>
+
+          <div class="drawer-promo-compact">
+            <input
+              id="drawerPromoInput"
+              type="text"
+              placeholder="${lang === 'ru' ? 'Код (Akow.21)' : 'Code (Akow.21)'}"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+            <button type="button" id="drawerPromoBtn">
+              ${lang === 'ru' ? 'ОК' : 'Apply'}
+            </button>
+          </div>
+          ${promoStatus ? `<p class="drawer-promo-status">${promoStatus}</p>` : ''}
+        </div>
           <div class="drawer-promo-row">
             <input
               id="drawerPromoInput"
