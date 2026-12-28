@@ -1405,7 +1405,16 @@ function friendsPage() {
   return `
     <section class="profile-page echo-friends-wrap">
       <style>
-        .echo-friends-wrap { max-width: 680px; margin: 0 auto; color: #f5f5f7; }
+        .echo-friends-wrap {
+          max-width: 680px;
+          margin: 0 auto;
+          color: var(--text, #141417);
+        }
+        .echo-friends-wrap h1,
+        .echo-friends-title {
+          color: var(--text, #141417) !important;
+          opacity: 1 !important;
+        }
         .echo-friends-panel { background: #141417; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 18px; margin-top: 12px; }
         .echo-friends-search-row { display: flex; gap: 8px; margin-bottom: 14px; }
         .echo-friends-input { flex: 1; background: #0d0d10; color: #fff; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 11px 14px; font-size: 14px; }
@@ -1424,8 +1433,8 @@ function friendsPage() {
         .echo-friend-actions { display: flex; gap: 6px; }
       </style>
 
-      <p class="eyebrow">ECHO COMMUNITY</p>
-      <h1>ДРУЗЬЯ</h1>
+      <p class="eyebrow">${tr.eyebrow}</p>
+      <h1 class="echo-friends-title">${tr.title}</h1>
 
       <div class="echo-friends-panel">
         <div class="echo-friends-search-row">
@@ -1433,10 +1442,10 @@ function friendsPage() {
             id="echo-friend-search-input"
             class="echo-friends-input"
             type="text"
-            placeholder="Поиск по ARMY ID (например: ARMY-123456)"
+            placeholder="${tr.searchPlaceholder}"
             value="${friendsState.searchQuery.replace(/"/g, '&quot;')}"
           />
-          <button type="button" class="echo-btn-primary" id="echo-friend-search-btn">Найти</button>
+          <button type="button" class="echo-btn-primary" id="echo-friend-search-btn">${tr.searchButton}</button>
         </div>
 
         ${friendsState.notice ? `<p class="echo-friend-sub" style="margin-bottom:10px;">${friendsState.notice}</p>` : ''}
@@ -1444,13 +1453,13 @@ function friendsPage() {
 
         <div class="echo-friends-tabs">
           <button type="button" class="echo-friends-tab ${friendsState.tab === 'friends' ? 'active' : ''}" data-friend-tab="friends">
-            Друзья (${friendsState.friends.length})
+            ${tr.tabFriends} (${friendsState.friends.length})
           </button>
           <button type="button" class="echo-friends-tab ${friendsState.tab === 'incoming' ? 'active' : ''}" data-friend-tab="incoming">
-            Входящие (${friendsState.incoming.length})
+            ${tr.tabIncoming} (${friendsState.incoming.length})
           </button>
           <button type="button" class="echo-friends-tab ${friendsState.tab === 'outgoing' ? 'active' : ''}" data-friend-tab="outgoing">
-            Отправленные (${friendsState.outgoing.length})
+            ${tr.tabOutgoing} (${friendsState.outgoing.length})
           </button>
         </div>
 
