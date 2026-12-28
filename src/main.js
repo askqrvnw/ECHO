@@ -195,6 +195,15 @@ const translations = {
     favorite: 'Добавить в избранное',
     removeFavorite: 'Убрать из избранного',
     emptySeason: 'Эпизодов пока нет.',
+    promoPlaceholder: 'Промокод / код',
+    promoBtn: 'Активировать',
+    promoEmpty: 'Введите код.',
+    promoNeedAuth: 'Сначала войдите.',
+    promoAlreadyUsed: 'Этот код уже использован.',
+    promoNotFound: 'Код не найден.',
+    promoExpired: 'Срок действия истёк.',
+    promoLimitReached: 'Лимит использований исчерпан.',
+    promoError: 'Ошибка активации.',
   },
   en: {
     archive: 'BTS CONTENT ARCHIVE',
@@ -283,6 +292,15 @@ const translations = {
     favorite: 'Add to favorites',
     removeFavorite: 'Remove from favorites',
     emptySeason: 'No episodes yet.',
+    promoPlaceholder: 'Promo / secret code',
+    promoBtn: 'Redeem',
+    promoEmpty: 'Enter a code.',
+    promoNeedAuth: 'Sign in first.',
+    promoAlreadyUsed: 'Code already used.',
+    promoNotFound: 'Code not found.',
+    promoExpired: 'Code expired.',
+    promoLimitReached: 'Usage limit reached.',
+    promoError: 'Redeem error.',
   }
 }
 
@@ -373,6 +391,96 @@ function saveProfile() {
   localStorage.setItem('echo-profile', JSON.stringify(profile))
 }
 
+const ERAS = [
+  { id: 'era-1', minPoints: 0, ru: 'Era I · Debut', en: 'Era I · Debut' },
+  { id: 'era-2', minPoints: 150, ru: 'Era II · Growth', en: 'Era II · Growth' },
+  { id: 'era-3', minPoints: 400, ru: 'Era III · Peak', en: 'Era III · Peak' },
+  { id: 'era-4', minPoints: 800, ru: 'Era IV · Encore', en: 'Era IV · Encore' }
+]
+
+const ACHIEVEMENTS = [
+  { key: 'first_watch', ru: 'Первый кадр', en: 'First watch', check: () => watched.length >= 1 },
+  { key: 'collector_10', ru: '10 эпизодов', en: '10 episodes', check: () => watched.length >= 10 },
+  { key: 'fav_5', ru: 'Избранное (5)', en: 'Favorites (5)', check: () => favorites.length >= 5 },
+  { key: 'first_code', ru: 'Секретный код', en: 'Secret code', check: () => unlockedAchievements.includes('first_code') }
+]
+
+let promoPoints = Number(localStorage.getItem('echo-promo-points') || 0)
+let promoStatus = ''
+let unlockedAchievements = JSON.parse(localStorage.getItem('echo-achievements') || '[]')
+
+function getTotalPoints() {
+  const watchedCount = watched.filter(id => allEpisodes.some(ep => ep.id === id)).length
+  return watchedCount * 10 + promoPoints
+}
+
+function getCurrentEra(points = getTotalPoints()) {
+  let current = ERAS[0]
+  let next = null
+  for (let i = 0; i < ERAS.length; i++) {
+    if (points >= ERAS[i].minPoints) {
+      current = ERAS[i]
+      next = ERAS[i + 1] || null
+    }
+  }
+  const progress = next
+    ? Math.min(100, Math.max(0, Math.round(((points - current.minPoints) / (next.minPoints - current.minPoints)) * 100)))
+    : 100
+  return { current, next, progress }
+}
+
+function syncAchievementsLocal() {
+  const nextSet = new Set(unlockedAchievements)
+  for (const a of ACHIEVEMENTS) {
+    if (a.check()) nextSet.add(a.key)
+  }
+  unlockedAchievements = [...nextSet]
+  localStorage.setItem('echo-achievements', JSON.stringify(unlockedAchievements))
+}
+
+async function redeemPromoCode(rawCode) {
+  const code = (rawCode || '').trim()
+  if (!code) {
+    promoStatus = t().promoEmpty
+    render()
+    return
+  }
+
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
+    promoStatus = t().promoNeedAuth
+    render()
+    return
+  }
+
+  const { data, error } = await supabase.rpc('redeem_promo_code', { p_code: code })
+  if (error || !data?.ok) {
+    const reason = data?.reason || 'error'
+    const map = {
+      already_used: t().promoAlreadyUsed,
+      not_found: t().promoNotFound,
+      expired: t().promoExpired,
+      limit_reached: t().promoLimitReached,
+      error: t().promoError
+    }
+    promoStatus = map[reason] || map.error
+    render()
+    return
+  }
+
+  if (typeof data.points === 'number') {
+    const watchedCount = watched.filter(id => allEpisodes.some(ep => ep.id === id)).length
+    promoPoints = Math.max(0, data.points - watchedCount * 10)
+  } else {
+    promoPoints += Number(data.added_points || 0)
+  }
+
+  localStorage.setItem('echo-promo-points', String(promoPoints))
+  syncAchievementsLocal()
+  promoStatus = `+${data.added_points} pts`
+  render()
+}
+
 const app = document.querySelector('#app')
 const t = () => translations[lang]
 
@@ -408,7 +516,7 @@ async function syncProgressToSupabase() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
-    const points = Array.isArray(watched) ? watched.length * 10 : 0
+    const points = getTotalPoints()
 
     const { error } = await supabase
       .from('profiles')
@@ -620,6 +728,36 @@ function render() {
   `
 
   bindEvents()
+}
+
+function promoAndEraSection() {
+  const totalPoints = getTotalPoints()
+  const { current, next, progress } = getCurrentEra(totalPoints)
+  syncAchievementsLocal()
+
+  return `
+    <section class="era-promo-section">
+      <div class="era-card">
+        <p class="eyebrow">ERA</p>
+        <h3>${current[lang] || current.ru}</h3>
+        <p>${totalPoints} pts ${next ? `→ ${next[lang] || next.ru} (${next.minPoints} pts)` : '· MAX'}</p>
+        ${progressBar(progress)}
+      </div>
+
+      <div class="promo-card">
+        <input id="promoInput" type="text" placeholder="${t().promoPlaceholder}">
+        <button type="button" id="promoSubmitBtn">${t().promoBtn}</button>
+        ${promoStatus ? `<p class="promo-status">${promoStatus}</p>` : ''}
+      </div>
+
+      <div class="achievements-strip">
+        ${ACHIEVEMENTS.map(a => {
+          const open = unlockedAchievements.includes(a.key)
+          return `<span class="badge ${open ? 'unlocked' : 'locked'}">${open ? '★' : '☆'} ${a[lang] || a.ru}</span>`
+        }).join('')}
+      </div>
+    </section>
+  `
 }
 
 function homePage() {
@@ -1010,7 +1148,7 @@ function profilePage() {
             <span>${isRu ? 'Избранное' : 'Favorites'}</span>
           </div>
           <div>
-            <strong>${watchedCount * 10}</strong>
+            <strong>${getTotalPoints()}</strong>
             <span>Points</span>
           </div>
         </div>
@@ -1942,6 +2080,21 @@ document.querySelector('#profilePhotoInput')?.addEventListener('change', event =
 
   reader.readAsDataURL(file)
 })
+const promoBtn = document.querySelector('#promoSubmitBtn')
+  const promoInput = document.querySelector('#promoInput')
+
+  if (promoBtn && promoInput) {
+    promoBtn.addEventListener('click', () => {
+      redeemPromoCode(promoInput.value)
+    })
+
+    promoInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        redeemPromoCode(promoInput.value)
+      }
+    })
+  }
 }
 
 // Telegram авторизациясы
