@@ -3,11 +3,10 @@ import './style.css'
 import { supabase } from './lib/supabaseClient.js'
 
 const content = [
-  { name: 'RUN BTS', type: '111 episodes', category: 'shows', color: 'run' },
+  { name: 'RUN BTS', type: 'Episodes', category: 'shows', color: 'run' },
   { name: 'BON VOYAGE', type: '4 seasons', category: 'tours', color: 'voyage' },
   { name: 'IN THE SOOP', type: '2 seasons', category: 'shows', color: 'soop' },
-  { name: 'ARE YOU SURE?!', type: '2 seasons', category: 'shows', color: 'sure' },
-  { name: 'BANGTAN BOMB', type: 'Videos', category: 'behind', color: 'bomb' },
+  { name: 'ARE YOU SURE?!', type: '2 seasons', category: 'tours', color: 'sure' },
   { name: 'SUCHWITA', type: 'Episodes', category: 'shows', color: 'suchwita' },
   { name: 'G.C.F', type: '8 films', category: 'vlogs', color: 'gcf' },
 ]
@@ -390,7 +389,6 @@ function contentType(item) {
       'BON VOYAGE': '4 сезона',
       'IN THE SOOP': '2 сезона',
       'ARE YOU SURE?!': '2 сезона',
-      'BANGTAN BOMB': 'Видео',
       'SUCHWITA': 'Выпуски',
       'G.C.F': '8 фильмов'
     },
@@ -399,7 +397,6 @@ function contentType(item) {
       'BON VOYAGE': '4 seasons',
       'IN THE SOOP': '2 seasons',
       'ARE YOU SURE?!': '2 seasons',
-      'BANGTAN BOMB': 'Videos',
       'SUCHWITA': 'Episodes',
       'G.C.F': '8 films'
     }
@@ -504,6 +501,25 @@ function episodeCard(ep, showType = 'season') {
   const done = watched.includes(ep.id)
   const liked = favorites.includes(ep.id)
 
+  const linksHtml = showType === 'gcf'
+    ? `
+      <div class="episode-links">
+        <button class="video-link" data-video="watch" data-id="${ep.id}">
+          <span>${t().watch}</span> <b>→</b>
+        </button>
+      </div>
+    `
+    : `
+      <div class="episode-links">
+        <button class="video-link" data-video="sub" data-id="${ep.id}">
+          <span>SUB</span>${t().sub} <b>→</b>
+        </button>
+        <button class="video-link" data-video="dub" data-id="${ep.id}">
+          <span>DUB</span>${t().dub} <b>→</b>
+        </button>
+      </div>
+    `
+
   return `
     <article class="episode-card">
       <div class="episode-top">
@@ -531,14 +547,7 @@ function episodeCard(ep, showType = 'season') {
         </button>
       </div>
 
-      <div class="episode-links">
-        <button class="video-link" data-video="sub" data-id="${ep.id}">
-          <span>SUB</span>${t().sub} <b>→</b>
-        </button>
-        <button class="video-link" data-video="dub" data-id="${ep.id}">
-          <span>DUB</span>${t().dub} <b>→</b>
-        </button>
-      </div>
+      ${linksHtml}
 
       <label class="watched-control">
         <input type="checkbox" data-watched="${ep.id}" ${done ? 'checked' : ''}>
@@ -1843,13 +1852,18 @@ document.querySelectorAll('[data-open-gcf]').forEach(button => {
     render()
   })
 })
-  document.querySelectorAll('[data-video]').forEach(button => {
+document.querySelectorAll('[data-video]').forEach(button => {
   button.addEventListener('click', () => {
-    const ep = button.dataset.id.startsWith('suchwita-')
-      ? suchwitaEpisodes.find(item => item.id === button.dataset.id)
-      : getShowEpisodes().find(item => item.id === button.dataset.id)
+    const isGcf = button.dataset.id.startsWith('gcf-')
+    const ep = isGcf
+      ? gcfFilms.find(item => item.id === button.dataset.id)
+      : button.dataset.id.startsWith('suchwita-')
+        ? suchwitaEpisodes.find(item => item.id === button.dataset.id)
+        : getShowEpisodes().find(item => item.id === button.dataset.id)
 
-    const url = ep?.[button.dataset.video]
+    const url = isGcf
+      ? (ep?.url || ep?.sub || ep?.dub)
+      : ep?.[button.dataset.video]
 
     if (url) {
       window.open(url, '_blank', 'noopener,noreferrer')
