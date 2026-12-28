@@ -508,7 +508,7 @@ function render() {
           : activePage === 'suchwita' ? suchwitaPage()
           : activePage === 'gcf' ? gcfPage()
           : activePage === 'season' ? seasonPage()
-          : placeholderPage()}
+          : placeholderPage(activePage)}
       </main>
 
       <nav class="bottom-nav">
@@ -1104,7 +1104,364 @@ function favoritesPage() {
   `
 }
 
-function placeholderPage() {
+// ECHO Friends System (тексты на русском, старый код не ломает)
+const friendsState = {
+  tab: 'friends', // 'friends' | 'incoming' | 'outgoing'
+  searchQuery: '',
+  searchResult: null,
+  searchError: '',
+  searching: false,
+  friends: [],
+  incoming: [],
+  outgoing: [],
+  loading: false,
+  notice: '',
+  loadedForUser: null
+}
+
+function normalizeArmyId(value) {
+  return String(value || '').trim().toUpperCase()
+}
+
+function getFriendsClient() {
+  if (typeof supabase !== 'undefined' && supabase) return supabase
+  if (window.supabaseClient) return window.supabaseClient
+  return null
+}
+
+async function getCurrentProfileId() {
+  const client = getFriendsClient()
+  if (!client?.auth) return null
+  const { data } = await client.auth.getUser()
+  return data?.user?.id || null
+}
+
+async function loadFriendsData(force = false) {
+  const client = getFriendsClient()
+  if (!client) {
+    friendsState.notice = 'Клиент Supabase не найден.'
+    return
+  }
+
+  const myId = await getCurrentProfileId()
+  if (!myId) {
+    friendsState.notice = 'Для работы раздела друзей войдите через Telegram.'
+    return
+  }
+
+  if (friendsState.loading && !force) return
+  friendsState.loading = true
+  friendsState.notice = ''
+
+  try {
+    const { data: rows, error } = await client
+      .from('friend_requests')
+      .select('id, requester_id, addressee_id, status, created_at')
+      .or(`requester_id.eq.${myId},addressee_id.eq.${myId}`)
+      .order('created_at', { ascending: false })
+
+    if (error) throw error
+
+    const list = Array.isArray(rows) ? rows : []
+    const otherIds = [...new Set(list.map(r => r.requester_id === myId ? r.addressee_id : r.requester_id))]
+
+    let profilesMap = new Map()
+    if (otherIds.length > 0) {
+      const { data: profs } = await client
+        .from('profiles')
+        .select('id, army_id, nickname, photo_url')
+        .in('id', otherIds)
+
+      if (Array.isArray(profs)) {
+        profilesMap = new Map(profs.map(p => [p.id, p]))
+      }
+    }
+
+    friendsState.friends = []
+    friendsState.incoming = []
+    friendsState.outgoing = []
+
+    for (const r of list) {
+      const isRequester = r.requester_id === myId
+      const otherId = isRequester ? r.addressee_id : r.requester_id
+      const other = profilesMap.get(otherId) || { id: otherId, army_id: 'ARMY-000000', nickname: 'ARMY', photo_url: '' }
+
+      if (r.status === 'accepted') {
+        friendsState.friends.push({ requestId: r.id, profile: other })
+      } else if (r.status === 'pending' && !isRequester) {
+        friendsState.incoming.push({ requestId: r.id, profile: other })
+      } else if (r.status === 'pending' && isRequester) {
+        friendsState.outgoing.push({ requestId: r.id, profile: other })
+      }
+    }
+
+    friendsState.loadedForUser = myId
+  } catch (err) {
+    console.error('ECHO friends load error:', err)
+    friendsState.notice = 'Ошибка при загрузке списка друзей.'
+  } finally {
+    friendsState.loading = false
+  }
+}
+
+function getRelationWithUser(targetId) {
+  const myId = friendsState.loadedForUser
+  if (!myId) return 'none'
+  if (myId === targetId) return 'self'
+  if (friendsState.friends.some(x => x.profile.id === targetId)) return 'friend'
+  if (friendsState.outgoing.some(x => x.profile.id === targetId)) return 'outgoing'
+  if (friendsState.incoming.some(x => x.profile.id === targetId)) return 'incoming'
+  return 'none'
+}
+
+function friendsPage() {
+  const client = getFriendsClient()
+  const myId = friendsState.loadedForUser
+
+  if (client && !friendsState.loading && myId === null) {
+    loadFriendsData().then(() => {
+      if (typeof render === 'function' && activePage === 'friends') render()
+    })
+  }
+
+  const activeList =
+    friendsState.tab === 'friends'
+      ? friendsState.friends
+      : friendsState.tab === 'incoming'
+        ? friendsState.incoming
+        : friendsState.outgoing
+
+  const searchCardHtml = (() => {
+    if (friendsState.searching) {
+      return `<div class="echo-friend-card"><p class="echo-friend-sub">Поиск...</p></div>`
+    }
+    if (friendsState.searchError) {
+      return `<div class="echo-friend-card"><p class="echo-friend-sub">${friendsState.searchError}</p></div>`
+    }
+    if (!friendsState.searchResult) return ''
+
+    const u = friendsState.searchResult
+    const rel = getRelationWithUser(u.id)
+    let actionBtn = `<button type="button" class="echo-btn-primary" data-friend-add="${u.id}">Добавить в друзья</button>`
+
+    if (rel === 'self') actionBtn = `<span class="echo-badge">Это вы</span>`
+    if (rel === 'friend') actionBtn = `<span class="echo-badge echo-badge-ok">Друг</span>`
+    if (rel === 'outgoing') actionBtn = `<span class="echo-badge">Заявка отправлена</span>`
+    if (rel === 'incoming') {
+      const req = friendsState.incoming.find(x => x.profile.id === u.id)
+      actionBtn = req
+        ? `<button type="button" class="echo-btn-primary" data-friend-accept="${req.requestId}">Принять</button>`
+        : `<span class="echo-badge">Входящая заявка</span>`
+    }
+
+    const avatar = u.photo_url
+      ? `<img src="${u.photo_url}" alt="" class="echo-friend-avatar">`
+      : `<div class="echo-friend-avatar-fallback">${(u.nickname || 'A')[0].toUpperCase()}</div>`
+
+    return `
+      <div class="echo-friend-card">
+        <div class="echo-friend-left">
+          ${avatar}
+          <div>
+            <div class="echo-friend-name">${u.nickname || 'ARMY'}</div>
+            <div class="echo-friend-sub">${u.army_id || ''}</div>
+          </div>
+        </div>
+        <div>${actionBtn}</div>
+      </div>
+    `
+  })()
+
+  const listHtml = friendsState.loading
+    ? `<div class="echo-friend-card"><p class="echo-friend-sub">Загрузка...</p></div>`
+    : activeList.length === 0
+      ? `<div class="echo-friend-card"><p class="echo-friend-sub">Здесь пока пусто.</p></div>`
+      : activeList.map(item => {
+          const u = item.profile
+          const avatar = u.photo_url
+            ? `<img src="${u.photo_url}" alt="" class="echo-friend-avatar">`
+            : `<div class="echo-friend-avatar-fallback">${(u.nickname || 'A')[0].toUpperCase()}</div>`
+
+          let rightHtml = `<span class="echo-badge echo-badge-ok">Друг</span>`
+          if (friendsState.tab === 'incoming') {
+            rightHtml = `
+              <div class="echo-friend-actions">
+                <button type="button" class="echo-btn-primary" data-friend-accept="${item.requestId}">Принять</button>
+                <button type="button" class="echo-btn-ghost" data-friend-decline="${item.requestId}">Отклонить</button>
+              </div>
+            `
+          } else if (friendsState.tab === 'outgoing') {
+            rightHtml = `<span class="echo-badge">Отправлено</span>`
+          }
+
+          return `
+            <div class="echo-friend-card">
+              <div class="echo-friend-left">
+                ${avatar}
+                <div>
+                  <div class="echo-friend-name">${u.nickname || 'ARMY'}</div>
+                  <div class="echo-friend-sub">${u.army_id || ''}</div>
+                </div>
+              </div>
+              <div>${rightHtml}</div>
+            </div>
+          `
+        }).join('')
+
+  return `
+    <section class="profile-page echo-friends-wrap">
+      <style>
+        .echo-friends-wrap { max-width: 680px; margin: 0 auto; color: #f5f5f7; }
+        .echo-friends-panel { background: #141417; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 18px; margin-top: 12px; }
+        .echo-friends-search-row { display: flex; gap: 8px; margin-bottom: 14px; }
+        .echo-friends-input { flex: 1; background: #0d0d10; color: #fff; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 11px 14px; font-size: 14px; }
+        .echo-friends-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+        .echo-friends-tab { background: #1b1b20; color: #d4d4d8; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 10px; font-size: 13px; cursor: pointer; }
+        .echo-friends-tab.active { background: #fff; color: #111; font-weight: 600; }
+        .echo-friend-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #19191e; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+        .echo-friend-left { display: flex; align-items: center; gap: 12px; }
+        .echo-friend-avatar, .echo-friend-avatar-fallback { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; display: flex; align-items: center; justify-content: center; background: #2a2a33; color: #fff; font-weight: 600; }
+        .echo-friend-name { font-size: 15px; font-weight: 600; color: #fff; }
+        .echo-friend-sub { font-size: 12px; color: #a1a1aa; }
+        .echo-btn-primary { background: #fff; color: #111; border: none; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .echo-btn-ghost { background: transparent; color: #e4e4e7; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; padding: 8px 12px; font-size: 13px; cursor: pointer; }
+        .echo-badge { font-size: 12px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.1); color: #e4e4e7; }
+        .echo-badge-ok { background: rgba(34,197,94,.18); color: #86efac; }
+        .echo-friend-actions { display: flex; gap: 6px; }
+      </style>
+
+      <p class="eyebrow">ECHO COMMUNITY</p>
+      <h1>ДРУЗЬЯ</h1>
+
+      <div class="echo-friends-panel">
+        <div class="echo-friends-search-row">
+          <input
+            id="echo-friend-search-input"
+            class="echo-friends-input"
+            type="text"
+            placeholder="Поиск по ARMY ID (например: ARMY-123456)"
+            value="${friendsState.searchQuery.replace(/"/g, '&quot;')}"
+          />
+          <button type="button" class="echo-btn-primary" id="echo-friend-search-btn">Найти</button>
+        </div>
+
+        ${friendsState.notice ? `<p class="echo-friend-sub" style="margin-bottom:10px;">${friendsState.notice}</p>` : ''}
+        ${searchCardHtml}
+
+        <div class="echo-friends-tabs">
+          <button type="button" class="echo-friends-tab ${friendsState.tab === 'friends' ? 'active' : ''}" data-friend-tab="friends">
+            Друзья (${friendsState.friends.length})
+          </button>
+          <button type="button" class="echo-friends-tab ${friendsState.tab === 'incoming' ? 'active' : ''}" data-friend-tab="incoming">
+            Входящие (${friendsState.incoming.length})
+          </button>
+          <button type="button" class="echo-friends-tab ${friendsState.tab === 'outgoing' ? 'active' : ''}" data-friend-tab="outgoing">
+            Отправленные (${friendsState.outgoing.length})
+          </button>
+        </div>
+
+        ${listHtml}
+      </div>
+    </section>
+  `
+}
+
+// Делегированные обработчики (не трогают старый bindEvents)
+if (!window.__echoFriendsBound) {
+  window.__echoFriendsBound = true
+
+  document.addEventListener('click', async (e) => {
+    const tabBtn = e.target.closest('[data-friend-tab]')
+    if (tabBtn) {
+      friendsState.tab = tabBtn.getAttribute('data-friend-tab')
+      if (typeof render === 'function') render()
+      return
+    }
+
+    if (e.target.closest('#echo-friend-search-btn')) {
+      const input = document.getElementById('echo-friend-search-input')
+      const query = normalizeArmyId(input?.value || friendsState.searchQuery)
+      friendsState.searchQuery = query
+      friendsState.searchResult = null
+      friendsState.searchError = ''
+
+      if (!query) {
+        friendsState.searchError = 'Введите ARMY ID.'
+        if (typeof render === 'function') render()
+        return
+      }
+
+      const client = getFriendsClient()
+      if (!client) return
+
+      friendsState.searching = true
+      if (typeof render === 'function') render()
+
+      try {
+        const { data, error } = await client.rpc('search_profile_by_army_id', { p_army_id: query })
+        if (error) throw error
+        const row = Array.isArray(data) ? data[0] : data
+        if (!row) {
+          friendsState.searchError = 'Пользователь с таким ARMY ID не найден.'
+        } else {
+          friendsState.searchResult = row
+        }
+      } catch (err) {
+        console.error('ECHO friend search error:', err)
+        friendsState.searchError = 'Ошибка при поиске.'
+      } finally {
+        friendsState.searching = false
+        if (typeof render === 'function') render()
+      }
+      return
+    }
+
+    const addId = e.target.closest('[data-friend-add]')?.getAttribute('data-friend-add')
+    if (addId) {
+      const client = getFriendsClient()
+      const myId = await getCurrentProfileId()
+      if (!client || !myId) return
+
+      const { error } = await client.from('friend_requests').insert({
+        requester_id: myId,
+        addressee_id: addId,
+        status: 'pending'
+      })
+
+      friendsState.notice = error ? 'Не удалось отправить заявку (возможно, она уже отправлена).' : 'Заявка в друзья отправлена.'
+      await loadFriendsData(true)
+      if (typeof render === 'function') render()
+      return
+    }
+
+    const acceptId = e.target.closest('[data-friend-accept]')?.getAttribute('data-friend-accept')
+    if (acceptId) {
+      const client = getFriendsClient()
+      if (!client) return
+      await client.from('friend_requests').update({ status: 'accepted', updated_at: new Date().toISOString() }).eq('id', acceptId)
+      friendsState.notice = 'Заявка принята.'
+      await loadFriendsData(true)
+      if (typeof render === 'function') render()
+      return
+    }
+
+    const declineId = e.target.closest('[data-friend-decline]')?.getAttribute('data-friend-decline')
+    if (declineId) {
+      const client = getFriendsClient()
+      if (!client) return
+      await client.from('friend_requests').update({ status: 'declined', updated_at: new Date().toISOString() }).eq('id', declineId)
+      friendsState.notice = 'Заявка отклонена.'
+      await loadFriendsData(true)
+      if (typeof render === 'function') render()
+    }
+  })
+}
+
+function placeholderPage(currentPage = '') {
+  if (currentPage === 'friends' && typeof friendsPage === 'function') {
+    return friendsPage()
+  }
+
   return `
     <section class="profile-page">
       <p class="eyebrow">ECHO</p>
