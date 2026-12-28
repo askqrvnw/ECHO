@@ -1426,7 +1426,7 @@ async function initializeApp() {
       if (userId) {
         const { data: fetchedProfile, error: profileError } = await supabase
           .from('profiles')
-          .select('army_id, nickname, photo_url, bias, bias_wrecker, army_since')
+          .select('army_id, nickname, photo_url, bias, bias_wrecker, army_since, watched, favorites, points')
           .eq('id', userId)
           .maybeSingle()
 
