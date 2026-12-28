@@ -1387,6 +1387,7 @@ async function initializeApp() {
     if (sessionError) throw sessionError
 
     console.log('ECHO: авторизация успешна')
+    console.log('ECHO data.profile:', data.profile)
 
     if (data.profile) {
       const dbProfile = data.profile
