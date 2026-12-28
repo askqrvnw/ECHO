@@ -142,26 +142,13 @@ button:focus-visible {
   display: flex;
   align-items: center;
   padding: 34px;
-  background:
-    radial-gradient(ellipse at 85% 35%, #62545e 0%, transparent 45%),
-    linear-gradient(110deg, #171619, #38313b 65%, #171619);
-  transition: background .4s;
-}
-
-.hero-banner {
-  position: relative;
-  min-height: 300px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  padding: 34px;
   background-repeat: no-repeat;
   background-position: center 35%;
   background-size: contain;
   background-color: #0d0f14;
-  transition: background-image .4s ease;
+  transition: background-image .4s ease, opacity .25s ease;
+  will-change: background-image, opacity;
+  backface-visibility: hidden;
 }
 
 .hero-banner::before {

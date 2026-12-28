@@ -295,30 +295,32 @@ const translations = {
 
 const slides = [
   {
-    label: 'ECHO',
-    titleText: 'Моменты, которые мы храним',
-    subtitleText: 'Наши воспоминания',
+    label: { ru: 'ECHO', en: 'ECHO' },
+    title: { ru: 'Моменты, которые мы храним', en: 'Moments we keep' },
+    subtitle: { ru: 'Наши воспоминания', en: 'Our memories' },
     image: '/hero/slide-1.jpg'
   },
   {
-    label: 'ARCHIVE',
-    titleText: 'Каждый релиз — своя глава',
-    subtitleText: 'Отмечай просмотренное и копи прогресс',
+    label: { ru: 'ARCHIVE', en: 'ARCHIVE' },
+    title: { ru: 'Каждый релиз — своя глава', en: 'Every release is a chapter' },
+    subtitle: { ru: 'Отмечай просмотренное и копи прогресс', en: 'Track watched episodes and build progress' },
     image: '/hero/slide-2.jpg'
   },
   {
-    label: 'COMMUNITY',
-    titleText: 'Друзья рядом в одном архиве',
-    subtitleText: 'Делись прогрессом по ARMY ID',
+    label: { ru: 'COMMUNITY', en: 'COMMUNITY' },
+    title: { ru: 'Друзья рядом в одном архиве', en: 'Friends together in one archive' },
+    subtitle: { ru: 'Делись прогрессом по ARMY ID', en: 'Share progress by ARMY ID' },
     image: '/hero/slide-3.jpg'
   },
   {
-    label: 'SYNC',
-    titleText: 'Один аккаунт — все устройства',
-    subtitleText: 'Синхронизация в Telegram Mini App',
+    label: { ru: 'SYNC', en: 'SYNC' },
+    title: { ru: 'Один аккаунт — все устройства', en: 'One account, all devices' },
+    subtitle: { ru: 'Синхронизация в Telegram Mini App', en: 'Synced in Telegram Mini App' },
     image: '/hero/slide-4.jpg'
   }
 ]
+
+const getSlideText = (val) => (typeof val === 'object' ? (val[lang] || val.ru) : val)
 
 let lang = localStorage.getItem('echo-language') || 'ru'
 let activeSlide = 0
@@ -633,9 +635,9 @@ function homePage() {
     <section class="hero-section">
       <div class="hero-banner slide-${activeSlide}" style="background-image: url('${slides[activeSlide].image}')">
         <div class="hero-content">
-          <span class="eyebrow">${slides[activeSlide].label}</span>
-          <h2>${slides[activeSlide].titleText}</h2>
-          <p>${slides[activeSlide].subtitleText}</p>
+          <span class="eyebrow">${getSlideText(slides[activeSlide].label)}</span>
+          <h2>${getSlideText(slides[activeSlide].title)}</h2>
+          <p>${getSlideText(slides[activeSlide].subtitle)}</p>
           <button class="outline-btn" data-page="content">
             ${t().discover} <span>→</span>
           </button>
@@ -2041,6 +2043,11 @@ async function initializeApp() {
     console.error('ECHO авторизация:', error)
   }
 
+  slides.forEach((s) => {
+    const img = new Image()
+    img.src = s.image
+  })
+
   render()
 }
 
@@ -2058,9 +2065,9 @@ setInterval(() => {
     const hero = document.querySelector('.hero-content')
     if (hero) {
       hero.innerHTML = `
-        <span class="eyebrow">${slides[activeSlide].label}</span>
-        <h2>${slides[activeSlide].titleText}</h2>
-        <p>${slides[activeSlide].subtitleText}</p>
+        <span class="eyebrow">${getSlideText(slides[activeSlide].label)}</span>
+        <h2>${getSlideText(slides[activeSlide].title)}</h2>
+        <p>${getSlideText(slides[activeSlide].subtitle)}</p>
         <button class="outline-btn" data-page="content">
           ${t().discover} <span>→</span>
         </button>
