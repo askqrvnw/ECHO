@@ -320,6 +320,36 @@ function saveData() {
   localStorage.setItem('echo-favorites', JSON.stringify(favorites))
 }
 
+async function syncProgressToSupabase() {
+  try {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+
+    const points = Array.isArray(watched) ? watched.length * 10 : 0
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        watched,
+        favorites,
+        points
+      })
+      .eq('id', user.id)
+
+    if (error) {
+      console.error('ECHO: ошибка сохранения прогресса:', error)
+    }
+  } catch (e) {
+    console.error('ECHO: syncProgressToSupabase:', e)
+  }
+}
+
+const originalSaveData = saveData
+saveData = function () {
+  originalSaveData()
+  syncProgressToSupabase()
+}
+
 function getSeasonEpisodes(season) {
   const list = activeShow === 'areyousure'
     ? sureEpisodes
@@ -1419,7 +1449,20 @@ async function initializeApp() {
       }
 
       saveProfile()
+      if (Array.isArray(dbProfile.watched) && dbProfile.watched.length > 0) {
+        watched = dbProfile.watched
+        localStorage.setItem('echo-watched', JSON.stringify(watched))
+      } else if (Array.isArray(watched) && watched.length > 0) {
+        syncProgressToSupabase()
+      }
 
+      if (Array.isArray(dbProfile.favorites) && dbProfile.favorites.length > 0) {
+        favorites = dbProfile.favorites
+        localStorage.setItem('echo-favorites', JSON.stringify(favorites))
+      } else if (Array.isArray(favorites) && favorites.length > 0) {
+        syncProgressToSupabase()
+      }
+      
       console.log('ECHO: профиль синхронизирован с Supabase')
     }
 
