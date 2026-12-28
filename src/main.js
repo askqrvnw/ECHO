@@ -294,9 +294,30 @@ const translations = {
 }
 
 const slides = [
-  { label: 'BTS', title: 'banner1', subtitle: 'bannerSub1' },
-  { label: 'THE JOURNEY', title: 'banner2', subtitle: 'bannerSub2' },
-  { label: 'ECHO', title: 'banner3', subtitle: 'bannerSub3' },
+  {
+    label: 'ECHO',
+    titleText: 'Моменты, которые мы храним',
+    subtitleText: 'Наши воспоминания',
+    image: '/hero/slide-1.jpg'
+  },
+  {
+    label: 'ARCHIVE',
+    titleText: 'Каждый релиз — своя глава',
+    subtitleText: 'Отмечай просмотренное и копи прогресс',
+    image: '/hero/slide-2.jpg'
+  },
+  {
+    label: 'COMMUNITY',
+    titleText: 'Друзья рядом в одном архиве',
+    subtitleText: 'Делись прогрессом по ARMY ID',
+    image: '/hero/slide-3.jpg'
+  },
+  {
+    label: 'SYNC',
+    titleText: 'Один аккаунт — все устройства',
+    subtitleText: 'Синхронизация в Telegram Mini App',
+    image: '/hero/slide-4.jpg'
+  }
 ]
 
 let lang = localStorage.getItem('echo-language') || 'ru'
@@ -610,11 +631,11 @@ function homePage() {
     </section>
 
     <section class="hero-section">
-      <div class="hero-banner slide-${activeSlide}">
+      <div class="hero-banner slide-${activeSlide}" style="background-image: url('${slides[activeSlide].image}')">
         <div class="hero-content">
           <span class="eyebrow">${slides[activeSlide].label}</span>
-          <h2>${t()[slides[activeSlide].title]}</h2>
-          <p>${t()[slides[activeSlide].subtitle]}</p>
+          <h2>${slides[activeSlide].titleText}</h2>
+          <p>${slides[activeSlide].subtitleText}</p>
           <button class="outline-btn" data-page="content">
             ${t().discover} <span>→</span>
           </button>
@@ -2032,13 +2053,14 @@ setInterval(() => {
     if (!banner) return
 
     banner.className = `hero-banner slide-${activeSlide}`
+    banner.style.backgroundImage = `url('${slides[activeSlide].image}')`
 
     const hero = document.querySelector('.hero-content')
     if (hero) {
       hero.innerHTML = `
         <span class="eyebrow">${slides[activeSlide].label}</span>
-        <h2>${t()[slides[activeSlide].title]}</h2>
-        <p>${t()[slides[activeSlide].subtitle]}</p>
+        <h2>${slides[activeSlide].titleText}</h2>
+        <p>${slides[activeSlide].subtitleText}</p>
         <button class="outline-btn" data-page="content">
           ${t().discover} <span>→</span>
         </button>
