@@ -1831,7 +1831,26 @@ function drawer() {
         <div class="drawer-header">
           <span class="wordmark">ECHO</span>
           <button class="icon-btn" id="closeDrawer">×</button>
+        <div class="drawer-promo-box">
+          <div class="drawer-promo-head">
+            <span class="eyebrow">${lang === 'ru' ? 'ПРОМОКОД' : 'PROMO CODE'}</span>
+            ${promoStatus ? `<span class="drawer-promo-status">${promoStatus}</span>` : ''}
+          </div>
+          <div class="drawer-promo-row">
+            <input
+              id="drawerPromoInput"
+              type="text"
+              placeholder="${lang === 'ru' ? 'Введите код (например, Akow.21)' : 'Enter code (e.g. Akow.21)'}"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+            <button type="button" id="drawerPromoBtn">
+              ${lang === 'ru' ? 'ОК' : 'Apply'}
+            </button>
+          </div>
         </div>
+          </div>
         <p class="eyebrow">${t().navigation}</p>
         ${links.map(([icon, page, name]) => `
           <button class="drawer-link" data-page="${page}">
@@ -2092,6 +2111,21 @@ const promoBtn = document.querySelector('#promoSubmitBtn')
       if (e.key === 'Enter') {
         e.preventDefault()
         redeemPromoCode(promoInput.value)
+      }
+    })
+  }
+  const drawerPromoBtn = document.querySelector('#drawerPromoBtn')
+  const drawerPromoInput = document.querySelector('#drawerPromoInput')
+
+  if (drawerPromoBtn && drawerPromoInput) {
+    drawerPromoBtn.addEventListener('click', () => {
+      redeemPromoCode(drawerPromoInput.value)
+    })
+
+    drawerPromoInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        redeemPromoCode(drawerPromoInput.value)
       }
     })
   }
