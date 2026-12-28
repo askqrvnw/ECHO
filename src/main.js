@@ -195,7 +195,7 @@ const translations = {
     favorite: 'Добавить в избранное',
     removeFavorite: 'Убрать из избранного',
     emptySeason: 'Эпизодов пока нет.',
-    promoPlaceholder: 'Промокод / код',
+    promoPlaceholder: 'Введите промокод',
     promoBtn: 'Активировать',
     promoEmpty: 'Введите код.',
     promoNeedAuth: 'Сначала войдите.',
@@ -292,7 +292,7 @@ const translations = {
     favorite: 'Add to favorites',
     removeFavorite: 'Remove from favorites',
     emptySeason: 'No episodes yet.',
-    promoPlaceholder: 'Promo / secret code',
+    promoPlaceholder: 'Enter promo code',
     promoBtn: 'Redeem',
     promoEmpty: 'Enter a code.',
     promoNeedAuth: 'Sign in first.',
@@ -742,12 +742,6 @@ function promoAndEraSection() {
         <h3>${current[lang] || current.ru}</h3>
         <p>${totalPoints} pts ${next ? `→ ${next[lang] || next.ru} (${next.minPoints} pts)` : '· MAX'}</p>
         ${progressBar(progress)}
-      </div>
-
-      <div class="promo-card">
-        <input id="promoInput" type="text" placeholder="${t().promoPlaceholder}">
-        <button type="button" id="promoSubmitBtn">${t().promoBtn}</button>
-        ${promoStatus ? `<p class="promo-status">${promoStatus}</p>` : ''}
       </div>
 
       <div class="achievements-strip">
@@ -1838,7 +1832,7 @@ function drawer() {
             <input
               id="drawerPromoInput"
               type="text"
-              placeholder="${lang === 'ru' ? 'Код (Akow.21)' : 'Code (Akow.21)'}"
+              placeholder="${lang === 'ru' ? 'Введите промокод' : 'Enter promo code'}"
               autocomplete="off"
               autocapitalize="off"
               spellcheck="false"
@@ -1849,27 +1843,14 @@ function drawer() {
           </div>
           ${promoStatus ? `<p class="drawer-promo-status">${promoStatus}</p>` : ''}
         </div>
-          <div class="drawer-promo-row">
-            <input
-              id="drawerPromoInput"
-              type="text"
-              placeholder="${lang === 'ru' ? 'Введите код (например, Akow.21)' : 'Enter code (e.g. Akow.21)'}"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-            />
-            <button type="button" id="drawerPromoBtn">
-              ${lang === 'ru' ? 'ОК' : 'Apply'}
-            </button>
-          </div>
-        </div>
-          </div>
+
         <p class="eyebrow">${t().navigation}</p>
         ${links.map(([icon, page, name]) => `
           <button class="drawer-link" data-page="${page}">
             <span>${icon}</span>${name}
           </button>
         `).join('')}
+
         <div class="language-area">
           <p class="eyebrow">${t().language}</p>
           <button class="language-btn" id="languageBtn">
@@ -1877,6 +1858,7 @@ function drawer() {
             <b>${lang.toUpperCase()} ↓</b>
           </button>
         </div>
+
         <div class="drawer-footer">13.06.2013 — ∞</div>
       </aside>
     </div>
