@@ -1312,7 +1312,11 @@ function friendsPage() {
   const tr = getFriendsUi()
   const client = getFriendsClient()
   const myId = friendsState.loadedForUser
-
+  const currentArmyId =
+    friendsState.currentUserArmyId ||
+    profile?.armyId ||
+    myId ||
+    ''
   if (client && !friendsState.loading && myId === null) {
     loadFriendsData().then(() => {
       if (typeof render === 'function' && activePage === 'friends') render()
@@ -1435,6 +1439,11 @@ function friendsPage() {
 
       <p class="eyebrow">${tr.eyebrow}</p>
       <h1 class="echo-friends-title">${tr.title}</h1>
+
+      <div class="echo-friend-sub" style="display:flex;align-items:center;gap:8px;margin-top:8px;margin-bottom:6px;flex-wrap:wrap;">
+        <span>${tr.myId || 'Мой ID'}: <strong style="color:var(--text,#141417);">${currentArmyId}</strong></span>
+        <button type="button" class="echo-btn-ghost" data-copy-army-id="${String(currentArmyId).replace(/"/g, '&quot;')}" style="padding:5px 10px;font-size:12px;">${tr.copy || 'Копировать'}</button>
+      </div>
 
       <div class="echo-friends-panel">
         <div class="echo-friends-search-row">
