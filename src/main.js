@@ -129,6 +129,36 @@ const translations = {
     profile: 'Профиль',
     favorites: 'Избранное',
     friends: 'Друзья',
+    friendsUi: {
+      eyebrow: 'ECHO COMMUNITY',
+      title: 'ДРУЗЬЯ',
+      searchPlaceholder: 'Поиск по ARMY ID (например: ARMY-123456)',
+      searchBtn: 'Найти',
+      searching: 'Поиск...',
+      searchEmpty: 'Введите ARMY ID.',
+      searchNotFound: 'Пользователь с таким ARMY ID не найден.',
+      searchError: 'Ошибка при поиске.',
+      tabFriends: 'Друзья',
+      tabIncoming: 'Входящие',
+      tabOutgoing: 'Отправленные',
+      addFriend: 'Добавить в друзья',
+      accept: 'Принять',
+      decline: 'Отклонить',
+      you: 'Это вы',
+      friend: 'Друг',
+      sentBadge: 'Отправлено',
+      sentRequest: 'Заявка отправлена',
+      incomingBadge: 'Входящая заявка',
+      loading: 'Загрузка...',
+      empty: 'Здесь пока пусто.',
+      noClient: 'Клиент Supabase не найден.',
+      needAuth: 'Для работы раздела друзей войдите через Telegram.',
+      loadError: 'Ошибка при загрузке списка друзей.',
+      addError: 'Не удалось отправить заявку (возможно, она уже отправлена).',
+      sentNotice: 'Заявка в друзья отправлена.',
+      acceptedNotice: 'Заявка принята.',
+      declinedNotice: 'Заявка отклонена.'
+    },
     achievements: 'Достижения',
     reviews: 'Отзывы',
     contact: 'Связаться с нами',
@@ -184,6 +214,36 @@ const translations = {
     profile: 'Profile',
     favorites: 'Favorites',
     friends: 'Friends',
+    friendsUi: {
+      eyebrow: 'ECHO COMMUNITY',
+      title: 'FRIENDS',
+      searchPlaceholder: 'Search by ARMY ID (e.g. ARMY-123456)',
+      searchBtn: 'Search',
+      searching: 'Searching...',
+      searchEmpty: 'Enter an ARMY ID.',
+      searchNotFound: 'No user found with this ARMY ID.',
+      searchError: 'Search error.',
+      tabFriends: 'Friends',
+      tabIncoming: 'Incoming',
+      tabOutgoing: 'Sent',
+      addFriend: 'Add friend',
+      accept: 'Accept',
+      decline: 'Decline',
+      you: 'You',
+      friend: 'Friend',
+      sentBadge: 'Sent',
+      sentRequest: 'Request sent',
+      incomingBadge: 'Incoming request',
+      loading: 'Loading...',
+      empty: 'Nothing here yet.',
+      noClient: 'Supabase client not found.',
+      needAuth: 'Sign in via Telegram to use Friends.',
+      loadError: 'Failed to load friends list.',
+      addError: 'Could not send request (maybe it was already sent).',
+      sentNotice: 'Friend request sent.',
+      acceptedNotice: 'Request accepted.',
+      declinedNotice: 'Request declined.'
+    },
     achievements: 'Achievements',
     reviews: 'Reviews',
     contact: 'Contact',
@@ -1214,7 +1274,42 @@ function getRelationWithUser(targetId) {
   return 'none'
 }
 
+function getFriendsUi() {
+  const dict = typeof t === 'function' ? t() : {}
+  return dict.friendsUi || {
+    eyebrow: 'ECHO COMMUNITY',
+    title: 'ДРУЗЬЯ',
+    searchPlaceholder: 'Поиск по ARMY ID (например: ARMY-123456)',
+    searchBtn: 'Найти',
+    searching: 'Поиск...',
+    searchEmpty: 'Введите ARMY ID.',
+    searchNotFound: 'Пользователь с таким ARMY ID не найден.',
+    searchError: 'Ошибка при поиске.',
+    tabFriends: 'Друзья',
+    tabIncoming: 'Входящие',
+    tabOutgoing: 'Отправленные',
+    addFriend: 'Добавить в друзья',
+    accept: 'Принять',
+    decline: 'Отклонить',
+    you: 'Это вы',
+    friend: 'Друг',
+    sentBadge: 'Отправлено',
+    sentRequest: 'Заявка отправлена',
+    incomingBadge: 'Входящая заявка',
+    loading: 'Загрузка...',
+    empty: 'Здесь пока пусто.',
+    noClient: 'Клиент Supabase не найден.',
+    needAuth: 'Для работы раздела друзей войдите через Telegram.',
+    loadError: 'Ошибка при загрузке списка друзей.',
+    addError: 'Не удалось отправить заявку (возможно, она уже отправлена).',
+    sentNotice: 'Заявка в друзья отправлена.',
+    acceptedNotice: 'Заявка принята.',
+    declinedNotice: 'Заявка отклонена.'
+  }
+}
+
 function friendsPage() {
+  const tr = getFriendsUi()
   const client = getFriendsClient()
   const myId = friendsState.loadedForUser
 
@@ -1233,7 +1328,7 @@ function friendsPage() {
 
   const searchCardHtml = (() => {
     if (friendsState.searching) {
-      return `<div class="echo-friend-card"><p class="echo-friend-sub">Поиск...</p></div>`
+      return `<div class="echo-friend-card"><p class="echo-friend-sub">${tr.searching}</p></div>`
     }
     if (friendsState.searchError) {
       return `<div class="echo-friend-card"><p class="echo-friend-sub">${friendsState.searchError}</p></div>`
@@ -1242,22 +1337,21 @@ function friendsPage() {
 
     const u = friendsState.searchResult
     const rel = getRelationWithUser(u.id)
-    let actionBtn = `<button type="button" class="echo-btn-primary" data-friend-add="${u.id}">Добавить в друзья</button>`
+    let actionBtn = `<button type="button" class="echo-btn-primary" data-friend-add="${u.id}">${tr.addFriend}</button>`
 
-    if (rel === 'self') actionBtn = `<span class="echo-badge">Это вы</span>`
-    if (rel === 'friend') actionBtn = `<span class="echo-badge echo-badge-ok">Друг</span>`
-    if (rel === 'outgoing') actionBtn = `<span class="echo-badge">Заявка отправлена</span>`
+    if (rel === 'self') actionBtn = `<span class="echo-badge">${tr.you}</span>`
+    if (rel === 'friend') actionBtn = `<span class="echo-badge echo-badge-ok">${tr.friend}</span>`
+    if (rel === 'outgoing') actionBtn = `<span class="echo-badge">${tr.sentRequest}</span>`
     if (rel === 'incoming') {
       const req = friendsState.incoming.find(x => x.profile.id === u.id)
       actionBtn = req
-        ? `<button type="button" class="echo-btn-primary" data-friend-accept="${req.requestId}">Принять</button>`
-        : `<span class="echo-badge">Входящая заявка</span>`
+        ? `<button type="button" class="echo-btn-primary" data-friend-accept="${req.requestId}">${tr.accept}</button>`
+        : `<span class="echo-badge">${tr.incomingBadge}</span>`
     }
 
     const avatar = u.photo_url
       ? `<img src="${u.photo_url}" alt="" class="echo-friend-avatar">`
       : `<div class="echo-friend-avatar-fallback">${(u.nickname || 'A')[0].toUpperCase()}</div>`
-
     return `
       <div class="echo-friend-card">
         <div class="echo-friend-left">
