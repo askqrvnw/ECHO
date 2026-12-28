@@ -385,7 +385,7 @@ const t = () => translations[lang]
 function contentType(item) {
   const labels = {
     ru: {
-      'RUN BTS': '111 серий',
+      'RUN BTS': 'Выпуски',
       'BON VOYAGE': '4 сезона',
       'IN THE SOOP': '2 сезона',
       'ARE YOU SURE?!': '2 сезона',
@@ -393,7 +393,7 @@ function contentType(item) {
       'G.C.F': '8 фильмов'
     },
     en: {
-      'RUN BTS': '111 episodes',
+      'RUN BTS': 'Episodes',
       'BON VOYAGE': '4 seasons',
       'IN THE SOOP': '2 seasons',
       'ARE YOU SURE?!': '2 seasons',
