@@ -1151,10 +1151,15 @@ button:focus-visible {
   height: 36px;
   padding: 0 10px;
   border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  border: 1px solid var(--border, rgba(20, 20, 23, 0.22));
+  background: var(--input-bg, rgba(20, 20, 23, 0.05));
+  color: var(--text, #141417);
   font-size: 13px;
+}
+
+.drawer-promo-compact input::placeholder {
+  color: var(--muted, rgba(20, 20, 23, 0.55));
+  opacity: 1;
 }
 
 .drawer-promo-compact button {
@@ -1162,8 +1167,8 @@ button:focus-visible {
   padding: 0 12px;
   border: none;
   border-radius: 9px;
-  background: #fff;
-  color: #111;
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
