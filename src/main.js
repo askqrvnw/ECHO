@@ -924,6 +924,7 @@ function homePage() {
         ${t().episodes}
       </p>
     </section>
+    ${promoAndEraSection()}
 
     <section class="category-section">
       <div class="category-list">
