@@ -603,24 +603,26 @@ function episodeCard(ep, showType = 'season') {
   const done = watched.includes(ep.id)
   const liked = favorites.includes(ep.id)
 
-  const linksHtml = showType === 'gcf'
-    ? `
-      <div class="episode-links">
-        <button class="video-link" data-video="watch" data-id="${ep.id}">
-          <span>${t().watch}</span> <b>→</b>
-        </button>
-      </div>
-    `
-    : `
-      <div class="episode-links">
-        <button class="video-link" data-video="sub" data-id="${ep.id}">
-          <span>SUB</span>${t().sub} <b>→</b>
-        </button>
-        <button class="video-link" data-video="dub" data-id="${ep.id}">
-          <span>DUB</span>${t().dub} <b>→</b>
-        </button>
-      </div>
-    `
+  const linksHtml = lang === 'en'
+      ? ''
+      : showType === 'gcf'
+        ? `
+          <div class="episode-links">
+            <button class="video-link" data-video="watch" data-id="${ep.id}">
+              <span>${t().watch}</span> <b>→</b>
+            </button>
+          </div>
+        `
+        : `
+          <div class="episode-links">
+            <button class="video-link" data-video="sub" data-id="${ep.id}">
+              <span>SUB</span>${t().sub} <b>→</b>
+            </button>
+            <button class="video-link" data-video="dub" data-id="${ep.id}">
+              <span>DUB</span>${t().dub} <b>→</b>
+            </button>
+          </div>
+        `
 
   return `
     <article class="episode-card">
