@@ -2027,6 +2027,23 @@ async function toggleReviewLike(reviewId) {
   await loadReviews()
 }
 
+const ADMIN_ARMY_ID = 'ECHO-000001'
+
+async function deleteReview(reviewId) {
+  const { error } = await supabase.rpc('admin_delete_review', {
+    p_review_id: reviewId
+  })
+
+  if (error) {
+    reviewStatus = lang === 'en' ? 'Failed to delete review.' : 'Не удалось удалить отзыв.'
+    render()
+    return
+  }
+
+  reviewStatus = lang === 'en' ? 'Review deleted.' : 'Отзыв удалён.'
+  await loadReviews()
+}
+
 function reviewsPage() {
   const isEn = lang === 'en'
   const hasLocalId = Boolean((profile?.armyId || '').trim())
@@ -2086,6 +2103,16 @@ function reviewsPage() {
                       >
                         ${liked ? '♥' : '♡'} <span>${count}</span>
                       </button>
+                      ${(profile?.armyId || '').trim().toUpperCase() === ADMIN_ARMY_ID ? `
+                        <button
+                          type="button"
+                          class="icon-btn"
+                          data-review-delete="${escapeHtml(r.id)}"
+                          title="${isEn ? 'Delete' : 'Удалить'}"
+                        >
+                          ✕
+                        </button>
+                      ` : ''}
                     </div>
                     <p>${escapeHtml(r.text)}</p>
                   </article>
@@ -2390,6 +2417,12 @@ const promoBtn = document.querySelector('#promoSubmitBtn')
     btn.addEventListener('click', async () => {
       const id = btn.dataset.reviewLike
       if (id) await toggleReviewLike(id)
+    })
+  })
+  document.querySelectorAll('[data-review-delete]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.reviewDelete
+      if (id) await deleteReview(id)
     })
   })
 }
