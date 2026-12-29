@@ -398,127 +398,6 @@ const ERAS = [
   { id: 'era-4', minPoints: 800, ru: 'Era IV · Encore', en: 'Era IV · Encore' }
 ]
 
-const ERA_LORE = {
-  school_trilogy: {
-    id: 'school_trilogy',
-    title: { ru: 'Школьная трилогия', en: 'School Trilogy' },
-    albums: '2 COOL 4 SKOOL · O!RUL8,2? · SKOOL LUV AFFAIR',
-    sections: [
-      {
-        id: 'philosophy',
-        num: '1',
-        title: { ru: 'Философия и концепция эры', en: 'Philosophy & Concept' },
-        paragraphs: [
-          'Три релиза объединены тремя важными темами подросткового возраста.',
-          'В дебютной трилогии BTS обращались к сверстникам, которые росли под давлением родителей, школы и общества.',
-          'Главные вопросы: «О чём ты мечтаешь?», «Ты действительно счастлив?», «Что значит впервые влюбиться?»'
-        ]
-      },
-      {
-        id: 'albums',
-        num: '2',
-        title: { ru: 'Альбомы и релизы', en: 'Albums & Releases' },
-        paragraphs: [
-          '2 COOL 4 SKOOL — старт и первый вызов ожиданиям.',
-          'O!RUL8,2? — сомнения в навязанных правилах.',
-          'SKOOL LUV AFFAIR — первая любовь и переход к следующей главе.'
-        ]
-      },
-      {
-        id: 'sound-visuals',
-        num: '3',
-        title: { ru: 'Музыка, клипы и образы', en: 'Sound, MVs & Visuals' },
-        paragraphs: [
-          'Резкий хип-хоп, уличный стиль и плотная хореография задали узнаваемый характер раннего периода.'
-        ]
-      },
-      {
-        id: 'legacy',
-        num: '4',
-        title: { ru: 'Наследие эры', en: 'Legacy' },
-        paragraphs: [
-          'Школьная трилогия стала фундаментом, на котором выросли DARK & WILD и HYYH.'
-        ]
-      }
-    ]
-  }
-}
-
-let activeLoreEraId = 'school_trilogy'
-let activeLoreSectionId = 'philosophy'
-let eraLoreModalOpen = false
-
-function renderEraLoreModal() {
-  if (!eraLoreModalOpen) return ''
-
-  const era = ERA_LORE[activeLoreEraId]
-  if (!era) return ''
-
-  const unlockedEras = Array.isArray(window.unlockedEras) ? window.unlockedEras : ['school_trilogy']
-  const isUnlocked = unlockedEras.includes(era.id)
-
-  if (!isUnlocked) {
-    return `
-      <div class="era-lore-backdrop" data-close-era-lore>
-        <div class="era-lore-modal" onclick="event.stopPropagation()">
-          <button type="button" class="era-lore-close" data-close-era-lore>✕</button>
-          <div class="era-lore-locked">
-            <div class="era-lore-lock-icon">🔒</div>
-            <h3>${era.title[lang] || era.title.ru}</h3>
-            <p>Эта глава ещё закрыта. Откройте эру, чтобы прочитать лор и сохранить его в архиве.</p>
-          </div>
-        </div>
-      </div>
-    `
-  }
-
-  const tocHtml = era.sections
-    .map(sec => {
-      const isActive = sec.id === activeLoreSectionId ? 'is-active' : ''
-      return `
-        <button
-          type="button"
-          class="era-toc-item ${isActive}"
-          data-era-section="${sec.id}"
-        >
-          <span class="era-toc-num">${sec.num}</span>
-          <span class="era-toc-label">${sec.title[lang] || sec.title.ru}</span>
-        </button>
-      `
-    })
-    .join('')
-
-  const bodyHtml = era.sections
-    .map(sec => `
-      <section id="era-sec-${sec.id}" class="era-section-block">
-        <h4><span class="era-sec-badge">${sec.num}</span> ${sec.title[lang] || sec.title.ru}</h4>
-        ${sec.paragraphs.map(p => `<p>${p}</p>`).join('')}
-      </section>
-    `)
-    .join('')
-
-  return `
-    <div class="era-lore-backdrop" data-close-era-lore>
-      <div class="era-lore-modal" onclick="event.stopPropagation()">
-        <button type="button" class="era-lore-close" data-close-era-lore>✕</button>
-        <div class="era-lore-layout">
-          <aside class="era-toc">
-            <div class="era-toc-heading">СОДЕРЖАНИЕ</div>
-            <div class="era-toc-list">${tocHtml}</div>
-          </aside>
-          <div class="era-lore-content" data-era-scroll>
-            <div class="era-lore-header">
-              <div class="era-lore-albums">${era.albums}</div>
-              <h3>${era.title[lang] || era.title.ru}</h3>
-            </div>
-            ${bodyHtml}
-          </div>
-        </div>
-      </div>
-    </div>
-  `
-}
-
 const ACHIEVEMENTS = [
   { key: 'first_watch', ru: 'Первый кадр', en: 'First watch', check: () => watched.length >= 1 },
   { key: 'collector_10', ru: '10 эпизодов', en: '10 episodes', check: () => watched.length >= 10 },
@@ -846,36 +725,10 @@ function render() {
       </nav>
 
       ${drawerOpen ? drawer() : ''}
-      ${renderEraLoreModal()}
     </div>
   `
 
   bindEvents()
-}
-
-function promoAndEraSection() {
-  const totalPoints = getTotalPoints()
-  const { current, next, progress } = getCurrentEra(totalPoints)
-  syncAchievementsLocal()
-
-  return `
-    <section class="era-promo-section">
-      <div class="era-card">
-        <p class="eyebrow">ERA</p>
-        <h3>${current[lang] || current.ru}</h3>
-        <p>${totalPoints} pts ${next ? `→ ${next[lang] || next.ru} (${next.minPoints} pts)` : '· MAX'}</p>
-        ${progressBar(progress)}
-        <button type="button" class="outline-btn" data-open-era-lore="school_trilogy">Открыть лор</button>
-      </div>
-
-      <div class="achievements-strip">
-        ${ACHIEVEMENTS.map(a => {
-          const open = unlockedAchievements.includes(a.key)
-          return `<span class="badge ${open ? 'unlocked' : 'locked'}">${open ? '★' : '☆'} ${a[lang] || a.ru}</span>`
-        }).join('')}
-      </div>
-    </section>
-  `
 }
 
 function homePage() {
@@ -924,7 +777,6 @@ function homePage() {
         ${t().episodes}
       </p>
     </section>
-    ${promoAndEraSection()}
 
     <section class="category-section">
       <div class="category-list">
@@ -2552,49 +2404,6 @@ const promoBtn = document.querySelector('#promoSubmitBtn')
 }
 
 document.addEventListener('click', (e) => {
-  const openBtn = e.target.closest('[data-open-era-lore]')
-  if (openBtn) {
-    activeLoreEraId = openBtn.dataset.openEraLore || 'school_trilogy'
-    const savedProgress = JSON.parse(localStorage.getItem('echo-era-progress') || '{}')
-    activeLoreSectionId = savedProgress[activeLoreEraId] || ERA_LORE[activeLoreEraId]?.sections?.[0]?.id || null
-    eraLoreModalOpen = true
-    render()
-    const target = activeLoreSectionId ? document.getElementById(`era-sec-${activeLoreSectionId}`) : null
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    return
-  }
-
-  const secBtn = e.target.closest('[data-era-section]')
-  if (secBtn) {
-    e.preventDefault()
-    e.stopPropagation()
-
-    const secId = secBtn.dataset.eraSection
-    activeLoreSectionId = secId
-
-    const savedProgress = JSON.parse(localStorage.getItem('echo-era-progress') || '{}')
-    savedProgress[activeLoreEraId] = secId
-    localStorage.setItem('echo-era-progress', JSON.stringify(savedProgress))
-
-    document.querySelectorAll('.era-toc-item').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.eraSection === secId)
-    })
-
-    const container = document.querySelector('.era-lore-content')
-    const target = document.getElementById(`era-sec-${secId}`)
-    if (container && target) {
-      container.scrollTo({
-        top: target.offsetTop - container.offsetTop - 12,
-        behavior: 'smooth'
-      })
-    }
-    return
-  }
-
-  if (e.target.closest('[data-close-era-lore]')) {
-    eraLoreModalOpen = false
-    render()
-  }
 })
 
 // Telegram авторизациясы
