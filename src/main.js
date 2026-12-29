@@ -2491,7 +2491,11 @@ async function initializeApp() {
       } else if (Array.isArray(favorites) && favorites.length > 0) {
         syncProgressToSupabase()
       }
-      
+      if (typeof dbProfile.points === 'number') {
+        const watchedCount = watched.filter(id => allEpisodes.some(ep => ep.id === id)).length
+        promoPoints = Math.max(0, dbProfile.points - watchedCount * 10)
+        localStorage.setItem('echo-promo-points', String(promoPoints))
+      }
       console.log('ECHO: профиль синхронизирован с Supabase')
     }
 
