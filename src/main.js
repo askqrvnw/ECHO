@@ -711,6 +711,7 @@ function render() {
           : activePage === 'suchwita' ? suchwitaPage()
           : activePage === 'gcf' ? gcfPage()
           : activePage === 'season' ? seasonPage()
+          : activePage === 'reviews' ? reviewsPage()
           : placeholderPage(activePage)}
       </main>
 
@@ -1875,6 +1876,226 @@ function openContactDirect() {
   }
 }
 
+let reviewsList = []
+let reviewLikeCounts = {}
+let likedReviewIds = new Set()
+let reviewsLoading = false
+let reviewStatus = ''
+let reviewSubmitting = false
+
+function escapeHtml(str = '') {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+}
+
+function formatReviewDate(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleString(lang === 'en' ? 'en-GB' : 'ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
+async function getCurrentProfileForReview() {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { user: null, profileRow: null }
+
+  const { data: profileRow } = await supabase
+    .from('profiles')
+    .select('nickname, army_id')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  return { user, profileRow }
+}
+
+async function loadReviews() {
+  reviewsLoading = true
+  render()
+  try {
+    const { data: { user } } = await supabase.auth.getUser()
+
+    const { data: reviewsData, error: revErr } = await supabase
+      .from('reviews')
+      .select('id, user_id, author_name, army_id, text, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100)
+
+    if (!revErr && Array.isArray(reviewsData)) {
+      reviewsList = reviewsData
+    }
+
+    const { data: likesData, error: likeErr } = await supabase
+      .from('review_likes')
+      .select('review_id, user_id')
+
+    const counts = {}
+    const mine = new Set()
+    if (!likeErr && Array.isArray(likesData)) {
+      for (const row of likesData) {
+        counts[row.review_id] = (counts[row.review_id] || 0) + 1
+        if (user && row.user_id === user.id) {
+          mine.add(row.review_id)
+        }
+      }
+    }
+    reviewLikeCounts = counts
+    likedReviewIds = mine
+  } finally {
+    reviewsLoading = false
+    render()
+  }
+}
+
+async function submitReview(textRaw) {
+  const text = (textRaw || '').trim()
+  if (!text) {
+    reviewStatus = lang === 'en' ? 'Please write a review.' : 'Напиши текст отзыва.'
+    render()
+    return
+  }
+
+  const { user, profileRow } = await getCurrentProfileForReview()
+  const armyId = (profileRow?.army_id || profile?.armyId || '').trim()
+
+  if (!user || !armyId) {
+    reviewStatus = lang === 'en'
+      ? 'Only users with a profile and ARMY ID can post.'
+      : 'Оставлять отзывы могут только пользователи с профилем и ARMY ID.'
+    render()
+    return
+  }
+
+  const authorName =
+    (profileRow?.nickname || profile?.nickname || '').trim() || 'ARMY'
+
+  reviewSubmitting = true
+  render()
+
+  try {
+    const { error } = await supabase.from('reviews').insert({
+      user_id: user.id,
+      author_name: authorName,
+      army_id: armyId,
+      text
+    })
+
+    if (error) {
+      reviewStatus = lang === 'en' ? 'Failed to post review.' : 'Не удалось отправить отзыв.'
+      render()
+      return
+    }
+
+    reviewStatus = lang === 'en' ? 'Review posted!' : 'Отзыв опубликован!'
+    await loadReviews()
+  } finally {
+    reviewSubmitting = false
+    render()
+  }
+}
+
+async function toggleReviewLike(reviewId) {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
+    reviewStatus = lang === 'en'
+      ? 'Sign in to like reviews.'
+      : 'Войдите, чтобы ставить лайки.'
+    render()
+    return
+  }
+
+  if (likedReviewIds.has(reviewId)) {
+    await supabase
+      .from('review_likes')
+      .delete()
+      .eq('review_id', reviewId)
+      .eq('user_id', user.id)
+  } else {
+    await supabase
+      .from('review_likes')
+      .insert({ review_id: reviewId, user_id: user.id })
+  }
+
+  await loadReviews()
+}
+
+function reviewsPage() {
+  const isEn = lang === 'en'
+  const hasLocalId = Boolean((profile?.armyId || '').trim())
+
+  return `
+    <section class="profile-page">
+      <button class="back-btn" data-page="home">← ${t().back}</button>
+      <p class="eyebrow">ECHO COMMUNITY</p>
+      <h1>${t().reviews}</h1>
+      <p class="progress-caption">
+        ${isEn ? 'Visible to everyone · ARMY ID shown for friends' : 'Видно всем · ARMY ID отображается для добавления в друзья'}
+      </p>
+
+      ${hasLocalId ? `
+        <form class="review-form" id="reviewForm">
+          <textarea
+            id="reviewText"
+            rows="3"
+            maxlength="600"
+            placeholder="${isEn ? 'Write your review...' : 'Напиши свой отзыв...'}"
+          ></textarea>
+          <button type="submit" class="outline-btn" ${reviewSubmitting ? 'disabled' : ''}>
+            ${isEn ? 'Post review' : 'Отправить отзыв'}
+          </button>
+          ${reviewStatus ? `<p class="progress-caption">${escapeHtml(reviewStatus)}</p>` : ''}
+        </form>
+      ` : `
+        <p class="progress-caption">
+          ${isEn
+            ? 'Only users with a profile and ARMY ID can post reviews.'
+            : 'Оставлять отзывы могут только пользователи с профилем и ARMY ID.'}
+        </p>
+      `}
+
+      <div class="reviews-list">
+        ${reviewsLoading
+          ? `<p class="progress-caption">${t().friendsUi.loading}</p>`
+          : reviewsList.length === 0
+            ? `<p class="progress-caption">${isEn ? 'No reviews yet.' : 'Отзывов пока нет.'}</p>`
+            : reviewsList.map(r => {
+                const liked = likedReviewIds.has(r.id)
+                const count = reviewLikeCounts[r.id] || 0
+                return `
+                  <article class="episode-card">
+                    <div class="episode-top">
+                      <div>
+                        <p class="eyebrow">
+                          ${escapeHtml(r.army_id)} · ${escapeHtml(formatReviewDate(r.created_at))}
+                        </p>
+                        <h3>${escapeHtml(r.author_name || 'ARMY')}</h3>
+                      </div>
+                      <button
+                        type="button"
+                        class="episode-heart ${liked ? 'liked' : ''}"
+                        data-review-like="${escapeHtml(r.id)}"
+                        aria-label="Like"
+                      >
+                        ${liked ? '♥' : '♡'} <span>${count}</span>
+                      </button>
+                    </div>
+                    <p>${escapeHtml(r.text)}</p>
+                  </article>
+                `
+              }).join('')}
+      </div>
+    </section>
+  `
+}
+
 function bindEvents() {
   document.querySelector('#menuBtn')?.addEventListener('click', () => {
     drawerOpen = true
@@ -2139,6 +2360,36 @@ const promoBtn = document.querySelector('#promoSubmitBtn')
       drawerOpen = false
       openContactDirect()
       render()
+    })
+  })
+  document.querySelectorAll('[data-page="reviews"]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault()
+      drawerOpen = false
+      activePage = 'reviews'
+      reviewStatus = ''
+      render()
+      loadReviews()
+    })
+  })
+
+  const reviewForm = document.querySelector('#reviewForm')
+  if (reviewForm) {
+    reviewForm.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const textarea = document.querySelector('#reviewText')
+      const text = textarea?.value || ''
+      await submitReview(text)
+      if (textarea && (reviewStatus.includes('!') || reviewStatus.includes('опубликован'))) {
+        textarea.value = ''
+      }
+    })
+  }
+
+  document.querySelectorAll('[data-review-like]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.reviewLike
+      if (id) await toggleReviewLike(id)
     })
   })
 }
