@@ -2566,14 +2566,28 @@ document.addEventListener('click', (e) => {
 
   const secBtn = e.target.closest('[data-era-section]')
   if (secBtn) {
+    e.preventDefault()
+    e.stopPropagation()
+
     const secId = secBtn.dataset.eraSection
     activeLoreSectionId = secId
+
     const savedProgress = JSON.parse(localStorage.getItem('echo-era-progress') || '{}')
     savedProgress[activeLoreEraId] = secId
     localStorage.setItem('echo-era-progress', JSON.stringify(savedProgress))
-    render()
+
+    document.querySelectorAll('.era-toc-item').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.eraSection === secId)
+    })
+
+    const container = document.querySelector('.era-lore-content')
     const target = document.getElementById(`era-sec-${secId}`)
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (container && target) {
+      container.scrollTo({
+        top: target.offsetTop - container.offsetTop - 12,
+        behavior: 'smooth'
+      })
+    }
     return
   }
 
