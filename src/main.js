@@ -1845,11 +1845,11 @@ function drawer() {
         </div>
 
         <p class="eyebrow">${t().navigation}</p>
-        ${links.map(([icon, page, name]) => `
-          <button class="drawer-link" data-page="${page}">
-            <span>${icon}</span>${name}
-          </button>
-        `).join('')}
+       ${links.map(([icon, page, name]) => `
+         <button class="drawer-link" ${page === 'contact' ? 'data-drawer-action="contact"' : `data-page="${page}"`}>
+           <span>${icon}</span>${name}
+         </button>
+       `).join('')}
 
         <div class="language-area">
           <p class="eyebrow">${t().language}</p>
@@ -1863,6 +1863,16 @@ function drawer() {
       </aside>
     </div>
   `
+}
+
+const CONTACT_DIRECT_URL = 'https://t.me/mzcshp?direct'
+
+function openContactDirect() {
+  if (window.Telegram?.WebApp?.openTelegramLink) {
+    window.Telegram.WebApp.openTelegramLink(CONTACT_DIRECT_URL)
+  } else {
+    window.open(CONTACT_DIRECT_URL, '_blank', 'noopener,noreferrer')
+  }
 }
 
 function bindEvents() {
@@ -2124,6 +2134,13 @@ const promoBtn = document.querySelector('#promoSubmitBtn')
       }
     })
   }
+  document.querySelectorAll('[data-drawer-action="contact"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      drawerOpen = false
+      openContactDirect()
+      render()
+    })
+  })
 }
 
 // Telegram авторизациясы
