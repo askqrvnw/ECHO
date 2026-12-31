@@ -2575,7 +2575,9 @@ async function initializeApp() {
     }
 
     console.log('ECHO: профиль загружен')
-
+    if (typeof loadFriendsData === 'function') {
+      await loadFriendsData()
+    }
   } catch (error) {
     console.error('ECHO авторизация:', error)
   }
