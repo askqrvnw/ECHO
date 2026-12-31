@@ -2403,6 +2403,44 @@ const promoBtn = document.querySelector('#promoSubmitBtn')
       if (id) await deleteReview(id)
     })
   })
+  if (!document.body.dataset.drawerSwipeBound) {
+    document.body.dataset.drawerSwipeBound = 'true'
+    let startX = 0
+    let startY = 0
+    let tracking = false
+
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return
+      startX = e.touches[0].clientX
+      startY = e.touches[0].clientY
+      tracking = true
+    }, { passive: true })
+
+    document.addEventListener('touchend', (e) => {
+      if (!tracking || e.changedTouches.length !== 1) return
+      tracking = false
+
+      const endX = e.changedTouches[0].clientX
+      const endY = e.changedTouches[0].clientY
+      const dx = endX - startX
+      const dy = Math.abs(endY - startY)
+
+      if (dy > 50 || Math.abs(dx) < 55) return
+
+      // Сол жақ шеттен оңға сырғытса -> ашу
+      if (!drawerOpen && startX <= 40 && dx > 55) {
+        drawerOpen = true
+        render()
+        return
+      }
+
+      // Меню ашық тұрғанда солға сырғытса -> жабу
+      if (drawerOpen && dx < -55) {
+        drawerOpen = false
+        render()
+      }
+    }, { passive: true })
+  }
 }
 
 document.addEventListener('click', (e) => {
