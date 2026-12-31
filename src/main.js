@@ -2406,6 +2406,43 @@ const promoBtn = document.querySelector('#promoSubmitBtn')
 }
 
 document.addEventListener('click', (e) => {
+const appShell = document.querySelector('.app-shell')
+  if (appShell && !appShell.dataset.swipeBound) {
+    appShell.dataset.swipeBound = 'true'
+    let startX = 0
+    let startY = 0
+    let tracking = false
+
+    appShell.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return
+      startX = e.touches[0].clientX
+      startY = e.touches[0].clientY
+      tracking = true
+    }, { passive: true })
+
+    appShell.addEventListener('touchend', (e) => {
+      if (!tracking || e.changedTouches.length !== 1) return
+      tracking = false
+
+      const endX = e.changedTouches[0].clientX
+      const endY = e.changedTouches[0].clientY
+      const dx = endX - startX
+      const dy = Math.abs(endY - startY)
+
+      if (dy > 45 || Math.abs(dx) < 60) return
+
+      if (!drawerOpen && startX <= 36 && dx > 60) {
+        drawerOpen = true
+        render()
+        return
+      }
+
+      if (drawerOpen && dx < -60) {
+        drawerOpen = false
+        render()
+      }
+    }, { passive: true })
+  }
 })
 
 // Telegram авторизациясы
