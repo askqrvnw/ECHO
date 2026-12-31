@@ -1824,20 +1824,11 @@ function drawer() {
         </div>
 
         <p class="eyebrow">${t().navigation}</p>
-      ${links.map(([icon, page, name]) => {
-        const incomingCount = page === 'friends' && Array.isArray(friendsState?.incoming)
-          ? friendsState.incoming.length
-          : 0
-        const badgeHtml = incomingCount > 0
-          ? `<span class="echo-nav-badge">+${incomingCount}</span>`
-          : ''
-
-        return `
-          <button class="drawer-link ${page === 'contact' ? 'data-drawer-action="contact"' : `data-page="${page}"`}">
-            <span>${icon}</span><span>${name}</span>${badgeHtml}
-          </button>
-        `
-      }).join('')}
+       ${links.map(([icon, page, name]) => `
+         <button class="drawer-link" ${page === 'contact' ? 'data-drawer-action="contact"' : `data-page="${page}"`}>
+           <span>${icon}</span>${name}
+         </button>
+       `).join('')}
 
         <div class="language-area">
           <p class="eyebrow">${t().language}</p>
