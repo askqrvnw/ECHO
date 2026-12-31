@@ -2492,12 +2492,6 @@ const appShell = document.querySelector('.app-shell')
   }
 })
 
-if (typeof loadFriendsData === 'function') {
-  loadFriendsData().then(() => {
-    if (typeof render === 'function') render()
-  })
-}
-
 // Telegram авторизациясы
 async function initializeApp() {
   const tg = window.Telegram?.WebApp
