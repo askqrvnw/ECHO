@@ -3,12 +3,12 @@ import './style.css'
 import { supabase } from './lib/supabaseClient.js'
 
 const content = [
-  { name: 'RUN BTS', type: 'Episodes', category: 'shows', color: 'run', image: '/bts%20content/run-bts.jpeg' },
-  { name: 'BON VOYAGE', type: '4 seasons', category: 'tours', color: 'voyage', image: '/bts%20content/bon-voyage.jpeg' },
-  { name: 'IN THE SOOP', type: '2 seasons', category: 'shows', color: 'soop', image: '/bts%20content/in-the-soop.jpeg' },
-  { name: 'ARE YOU SURE?!', type: '2 seasons', category: 'tours', color: 'sure', image: '/bts%20content/are-you-sure.jpeg' },
-  { name: 'SUCHWITA', type: 'Episodes', category: 'shows', color: 'suchwita', image: '/bts%20content/suchwita.jpeg' },
-  { name: 'G.C.F', type: '8 films', category: 'vlogs', color: 'gcf', image: '/bts%20content/gcf.jpeg' },
+  { name: 'RUN BTS', type: 'Episodes', category: 'shows', color: 'run', image: '/bts-content/run-bts.jpeg' },
+  { name: 'BON VOYAGE', type: '4 seasons', category: 'tours', color: 'voyage', image: '/bts-content/bon-voyage.jpeg' },
+  { name: 'IN THE SOOP', type: '2 seasons', category: 'shows', color: 'soop', image: '/bts-content/in-the-soop.jpeg' },
+  { name: 'ARE YOU SURE?!', type: '2 seasons', category: 'tours', color: 'sure', image: '/bts-content/are-you-sure.jpeg' },
+  { name: 'SUCHWITA', type: 'Episodes', category: 'shows', color: 'suchwita', image: '/bts-content/suchwita.jpeg' },
+  { name: 'G.C.F', type: '8 films', category: 'vlogs', color: 'gcf', image: '/bts-content/gcf.jpeg' },
 ]
 
 const seasons = [1, 2, 3, 4]
@@ -801,11 +801,10 @@ function homePage() {
       <div class="content-grid">
         ${filtered.map(item => `
           <article class="content-card">
-            <div class="poster ${item.color}">
-              <span class="poster-title">${item.name}</span>
-              <button class="favorite-btn ${favorites.includes(item.name) ? 'liked' : ''}"
-                data-favorite="${item.name}">${favorites.includes(item.name) ? '♥' : '♡'}</button>
-            </div>
+            <div class="poster ${item.color}" style="background-image: url('${item.image}'); background-size: cover; background-position: center;">
+                  <button class="favorite-btn ${favorites.includes(item.name) ? 'liked' : ''}"
+                    data-favorite="${item.name}">${favorites.includes(item.name) ? '♥' : '♡'}</button>
+                </div>
             <div class="card-info">
               <div>
                 <h3>${item.name}</h3>
@@ -830,10 +829,10 @@ function contentPage() {
       <div class="content-grid catalog-grid">
         ${content.map(item => `
           <article class="content-card">
-            <div class="poster ${item.color}" style="background-image: url('${item.image}'); background-size: cover; background-position: center;">
+        <div class="poster ${item.color}" style="background-image: url('${item.image}'); background-size: cover; background-position: center;">
           <button class="favorite-btn ${favorites.includes(item.name) ? 'liked' : ''}"
             data-favorite="${item.name}">${favorites.includes(item.name) ? '♥' : '♡'}</button>
-            </div>
+        </div>
             <div class="card-info">
               <div><h3>${item.name}</h3><p>${contentType(item)}</p></div>
               <button class="arrow-btn" data-content="${item.name}">→</button>
