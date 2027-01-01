@@ -49,6 +49,48 @@ const soopEpisodes = soopSeasons.map(season =>
   }))
 ).flat()
 
+const BV_LINKS = {
+  // 1 сезон
+  'bv-1-1': { sub: 'https://t.me/mzcshp/219', dub: 'https://t.me/mzcshp/211' },
+  'bv-1-2': { sub: 'https://t.me/mzcshp/221', dub: 'https://t.me/mzcshp/212' },
+  'bv-1-3': { sub: 'https://t.me/mzcshp/223', dub: 'https://t.me/mzcshp/213' },
+  'bv-1-4': { sub: 'https://t.me/mzcshp/225', dub: 'https://t.me/mzcshp/214' },
+  'bv-1-5': { sub: 'https://t.me/mzcshp/227', dub: 'https://t.me/mzcshp/215' },
+  'bv-1-6': { sub: 'https://t.me/mzcshp/229', dub: 'https://t.me/mzcshp/216' },
+  'bv-1-7': { sub: 'https://t.me/mzcshp/231', dub: 'https://t.me/mzcshp/217' },
+  'bv-1-8': { sub: 'https://t.me/mzcshp/233', dub: 'https://t.me/mzcshp/218' },
+
+  // 2 сезон
+  'bv-2-1': { sub: 'https://t.me/mzcshp/235', dub: 'https://t.me/mzcshp/251' },
+  'bv-2-2': { sub: 'https://t.me/mzcshp/236', dub: 'https://t.me/mzcshp/252' },
+  'bv-2-3': { sub: 'https://t.me/mzcshp/237', dub: 'https://t.me/mzcshp/253' },
+  'bv-2-4': { sub: 'https://t.me/mzcshp/238', dub: 'https://t.me/mzcshp/254' },
+  'bv-2-5': { sub: 'https://t.me/mzcshp/239', dub: 'https://t.me/mzcshp/255' },
+  'bv-2-6': { sub: 'https://t.me/mzcshp/240', dub: 'https://t.me/mzcshp/256' },
+  'bv-2-7': { sub: 'https://t.me/mzcshp/241', dub: 'https://t.me/mzcshp/257' },
+  'bv-2-8': { sub: 'https://t.me/mzcshp/242', dub: 'https://t.me/mzcshp/258' },
+
+  // 3 сезон
+  'bv-3-1': { sub: 'https://t.me/mzcshp/267', dub: 'https://t.me/mzcshp/259' },
+  'bv-3-2': { sub: 'https://t.me/mzcshp/268', dub: 'https://t.me/mzcshp/260' },
+  'bv-3-3': { sub: 'https://t.me/mzcshp/269', dub: 'https://t.me/mzcshp/261' },
+  'bv-3-4': { sub: 'https://t.me/mzcshp/270', dub: 'https://t.me/mzcshp/262' },
+  'bv-3-5': { sub: 'https://t.me/mzcshp/271', dub: 'https://t.me/mzcshp/263' },
+  'bv-3-6': { sub: 'https://t.me/mzcshp/272', dub: 'https://t.me/mzcshp/264' },
+  'bv-3-7': { sub: 'https://t.me/mzcshp/273', dub: 'https://t.me/mzcshp/265' },
+  'bv-3-8': { sub: 'https://t.me/mzcshp/274', dub: 'https://t.me/mzcshp/266' },
+
+  // 4 сезон
+  'bv-4-1': { sub: 'https://t.me/mzcshp/308', dub: 'https://t.me/mzcshp/283' },
+  'bv-4-2': { sub: 'https://t.me/mzcshp/309', dub: 'https://t.me/mzcshp/285' },
+  'bv-4-3': { sub: 'https://t.me/mzcshp/310', dub: 'https://t.me/mzcshp/287' },
+  'bv-4-4': { sub: 'https://t.me/mzcshp/311', dub: 'https://t.me/mzcshp/289' },
+  'bv-4-5': { sub: 'https://t.me/mzcshp/312', dub: 'https://t.me/mzcshp/291' },
+  'bv-4-6': { sub: 'https://t.me/mzcshp/313', dub: 'https://t.me/mzcshp/293' },
+  'bv-4-7': { sub: 'https://t.me/mzcshp/314', dub: 'https://t.me/mzcshp/295' },
+  'bv-4-8': { sub: 'https://t.me/mzcshp/315', dub: 'https://t.me/mzcshp/297' },
+}
+
 const SOOP_LINKS = {
   'soop-1-1': { sub: 'https://t.me/mzcshp/334', dub: 'https://t.me/mzcshp/317' },
   'soop-1-2': { sub: 'https://t.me/mzcshp/336', dub: 'https://t.me/mzcshp/319' },
@@ -2269,11 +2311,12 @@ document.querySelectorAll('[data-video]').forEach(button => {
         : getShowEpisodes().find(item => item.id === button.dataset.id)
 
     const epId = button.dataset.id
+    const bvUrl = epId?.startsWith('bv-') ? BV_LINKS[epId]?.[button.dataset.video] : ''
     const soopUrl = epId?.startsWith('soop-') ? SOOP_LINKS[epId]?.[button.dataset.video] : ''
     const url = isGcf
       ? (ep?.url || ep?.sub || ep?.dub)
-      : (soopUrl || ep?.[button.dataset.video])
-
+      : (bvUrl || soopUrl || ep?.[button.dataset.video])
+    
     if (url) {
       window.open(url, '_blank', 'noopener,noreferrer')
     } else {
