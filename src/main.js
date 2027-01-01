@@ -49,6 +49,22 @@ const soopEpisodes = soopSeasons.map(season =>
   }))
 ).flat()
 
+const SOOP_LINKS = {
+  'soop-1-1': { sub: 'https://t.me/mzcshp/334', dub: 'https://t.me/mzcshp/317' },
+  'soop-1-2': { sub: 'https://t.me/mzcshp/336', dub: 'https://t.me/mzcshp/319' },
+  'soop-1-3': { sub: 'https://t.me/mzcshp/338', dub: 'https://t.me/mzcshp/321' },
+  'soop-1-4': { sub: 'https://t.me/mzcshp/340', dub: 'https://t.me/mzcshp/323' },
+  'soop-1-5': { sub: 'https://t.me/mzcshp/342', dub: 'https://t.me/mzcshp/325' },
+  'soop-1-6': { sub: 'https://t.me/mzcshp/344', dub: 'https://t.me/mzcshp/327' },
+  'soop-1-7': { sub: 'https://t.me/mzcshp/346', dub: 'https://t.me/mzcshp/329' },
+  'soop-1-8': { sub: 'https://t.me/mzcshp/348', dub: 'https://t.me/mzcshp/331' },
+  'soop-2-1': { sub: 'https://t.me/mzcshp/350', dub: 'https://t.me/mzcshp/359' },
+  'soop-2-2': { sub: 'https://t.me/mzcshp/351', dub: 'https://t.me/mzcshp/361' },
+  'soop-2-3': { sub: 'https://t.me/mzcshp/352', dub: 'https://t.me/mzcshp/363' },
+  'soop-2-4': { sub: 'https://t.me/mzcshp/353', dub: 'https://t.me/mzcshp/367' },
+  'soop-2-5': { sub: 'https://t.me/mzcshp/354', dub: 'https://t.me/mzcshp/368' },
+}
+
 // SUCHWITA — 27 основных выпусков
 const suchwitaGuests = [
   'RM',
@@ -2252,9 +2268,11 @@ document.querySelectorAll('[data-video]').forEach(button => {
         ? suchwitaEpisodes.find(item => item.id === button.dataset.id)
         : getShowEpisodes().find(item => item.id === button.dataset.id)
 
+    const epId = button.dataset.id
+    const soopUrl = epId?.startsWith('soop-') ? SOOP_LINKS[epId]?.[button.dataset.video] : ''
     const url = isGcf
       ? (ep?.url || ep?.sub || ep?.dub)
-      : ep?.[button.dataset.video]
+      : (soopUrl || ep?.[button.dataset.video])
 
     if (url) {
       window.open(url, '_blank', 'noopener,noreferrer')
