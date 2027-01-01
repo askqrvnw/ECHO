@@ -1655,22 +1655,25 @@ if (!window.__echoFriendsBound) {
       if (typeof render === 'function') render()
       return
     }
-const removeBtn = e.target.closest('[data-friend-remove]')
-if (removeBtn) {
-  const requestId = removeBtn.dataset.friendRemove
-  if (!requestId || !client) return
-  const { error } = await client
-    .from('friend_requests')
-    .delete()
-    .eq('id', requestId)
-  if (error) {
-    console.error('ECHO: ошибка удаления друга:', error)
-    return
-  }
-  if (typeof loadFriendsData === 'function') await loadFriendsData()
-  if (typeof render === 'function') render()
-  return
-}
+    const removeBtn = e.target.closest('[data-friend-remove]')
+    if (removeBtn) {
+      const requestId = removeBtn.dataset.friendRemove
+      const client = typeof getFriendsClient === 'function'
+        ? getFriendsClient()
+        : (typeof supabase !== 'undefined' ? supabase : null)
+      if (!requestId || !client) return
+      const { error } = await client
+        .from('friend_requests')
+        .delete()
+        .eq('id', requestId)
+      if (error) {
+        console.error('ECHO: ошибка удаления друга:', error)
+        return
+      }
+      if (typeof loadFriendsData === 'function') await loadFriendsData(true)
+      if (typeof render === 'function') render()
+      return
+    }
     if (e.target.closest('#echo-friend-search-btn')) {
       const input = document.getElementById('echo-friend-search-input')
       const query = normalizeArmyId(input?.value || friendsState.searchQuery)
