@@ -1545,17 +1545,18 @@ function friendsPage() {
             ? `<img src="${u.photo_url}" alt="" class="echo-friend-avatar">`
             : `<div class="echo-friend-avatar-fallback">${(u.nickname || 'A')[0].toUpperCase()}</div>`
 
-          let rightHtml = `<span class="echo-badge echo-badge-ok">${tr.friend}</span>`
-          if (friendsState.tab === 'incoming') {
-            rightHtml = `
-              <div class="echo-friend-actions">
-                <button type="button" class="echo-btn-primary" data-friend-accept="${item.requestId}">${tr.accept}</button>
-                <button type="button" class="echo-btn-ghost" data-friend-decline="${item.requestId}">${tr.decline}</button>
-              </div>
-            `
-          } else if (friendsState.tab === 'outgoing') {
-            rightHtml = `<span class="echo-badge">${tr.sentBadge}</span>`
-          }
+         const removeText = (typeof lang !== 'undefined' && lang === 'en') ? 'Remove' : 'Удалить'
+         let rightHtml = `<span class="echo-badge echo-badge-ok">${tr.friend}</span> <button type="button" class="echo-btn-ghost" data-friend-remove="${item.requestId}">${tr.remove || removeText}</button>`
+         if (friendsState.tab === 'incoming') {
+           rightHtml = `
+             <div class="echo-friend-actions">
+               <button type="button" class="echo-btn-primary" data-friend-accept="${item.requestId}">${tr.accept}</button>
+               <button type="button" class="echo-btn-ghost" data-friend-decline="${item.requestId}">${tr.decline}</button>
+             </div>
+           `
+         } else if (friendsState.tab === 'outgoing') {
+           rightHtml = `<span class="echo-badge">${tr.sentBadge}</span>`
+         }
 
           return `
             <div class="echo-friend-card">
@@ -1654,7 +1655,22 @@ if (!window.__echoFriendsBound) {
       if (typeof render === 'function') render()
       return
     }
-
+const removeBtn = e.target.closest('[data-friend-remove]')
+if (removeBtn) {
+  const requestId = removeBtn.dataset.friendRemove
+  if (!requestId || !client) return
+  const { error } = await client
+    .from('friend_requests')
+    .delete()
+    .eq('id', requestId)
+  if (error) {
+    console.error('ECHO: ошибка удаления друга:', error)
+    return
+  }
+  if (typeof loadFriendsData === 'function') await loadFriendsData()
+  if (typeof render === 'function') render()
+  return
+}
     if (e.target.closest('#echo-friend-search-btn')) {
       const input = document.getElementById('echo-friend-search-input')
       const query = normalizeArmyId(input?.value || friendsState.searchQuery)
